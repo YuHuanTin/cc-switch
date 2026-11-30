@@ -356,7 +356,8 @@ jobs:
       - name: Build Tauri App (Linux)
         if: runner.os == 'Linux'
         env:
-          LINUXDEPLOY_EXCLUDED_LIBRARIES: "libwayland-client.so*"
+          # Keep host display libraries out of the AppImage.
+          LINUXDEPLOY_EXCLUDED_LIBRARIES: "libwayland-*.so*;libXcursor.so*;libxkbcommon.so*"
         run: pnpm tauri build --bundles appimage,deb,rpm --config "$TAURI_BUILD_CONFIG"
 
       - name: Prepare macOS Assets

@@ -26,6 +26,7 @@
 pub(crate) mod backup;
 mod dao;
 mod migration;
+mod read_cache;
 mod schema;
 
 #[cfg(test)]
@@ -40,19 +41,22 @@ pub(crate) use dao::providers_seed::{
 pub(crate) use dao::proxy::{PRICING_SOURCE_REQUEST, PRICING_SOURCE_RESPONSE};
 pub use dao::FailoverQueueItem;
 pub use dao::Profile;
+pub use dao::UnreadableEntry;
 
+use crate::app_config::AppType;
 use crate::config::get_app_config_dir;
 use crate::error::AppError;
 use rusqlite::{hooks::Action, Connection};
 use serde::Serialize;
 use std::path::Path;
-use std::sync::Mutex;
+use std::sync::atomic::{AtomicU64, Ordering};
+use std::sync::{Arc, Mutex, MutexGuard};
 
 // DAO 方法通过 impl Database 提供，无需额外导出
 
 /// 当前 Schema 版本号
 /// 每次修改表结构时递增，并在 schema.rs 中添加相应的迁移逻辑
-pub(crate) const SCHEMA_VERSION: i32 = 24;
+pub(crate) const SCHEMA_VERSION: i32 = 29;
 
 /// 独立日志数据库的版本号。
 ///
@@ -66,12 +70,10 @@ pub(crate) fn to_json_string<T: Serialize>(value: &T) -> Result<String, AppError
         .map_err(|e| AppError::Config(format!("JSON serialization failed: {e}")))
 }
 
-/// 安全地获取 Mutex 锁，避免 unwrap panic
+/// 获取数据库的锁，锁中毒时清理后继续使用，见 [`lock_recovering`]。
 macro_rules! lock_conn {
     ($mutex:expr) => {
-        $mutex
-            .lock()
-            .map_err(|e| AppError::Database(format!("Mutex lock failed: {}", e)))?
+        $crate::database::lock_recovering(&$mutex)?
     };
 }
 
@@ -81,31 +83,114 @@ pub(crate) use lock_conn;
 /// 安全地获取日志数据库连接锁。
 macro_rules! lock_logs_conn {
     ($mutex:expr) => {
-        $mutex
-            .lock()
-            .map_err(|e| AppError::Database(format!("日志数据库 Mutex lock failed: {}", e)))?
+        $crate::database::lock_recovering(&$mutex)?
     };
 }
 
 pub(crate) use lock_logs_conn;
 
+/// 持锁的任务 panic 后 `Mutex` 会中毒，之后每次 `lock()` 都失败。整个应用共用一条
+/// 数据库连接，中毒后托盘、供应商切换、退出时写回直连全都失败，只能重启进程。
+/// 这里取回锁内的值，清理成功后清除中毒标记照常返回；清理失败则保持中毒并报错。
+pub(crate) fn lock_recovering<T: RecoverPoisoned>(
+    mutex: &Mutex<T>,
+) -> Result<MutexGuard<'_, T>, AppError> {
+    mutex.lock().or_else(|poisoned| {
+        let mut guard = poisoned.into_inner();
+        guard.recover_poisoned()?;
+        mutex.clear_poison();
+        log::warn!("数据库锁因持锁任务 panic 而中毒，已清理后继续使用");
+        Ok(guard)
+    })
+}
+
+/// 锁中毒后、继续使用锁内的值之前要做的清理。
+pub(crate) trait RecoverPoisoned {
+    fn recover_poisoned(&mut self) -> Result<(), AppError>;
+}
+
+impl RecoverPoisoned for Connection {
+    /// rusqlite 的 `Transaction` 在 panic 展开时会自己回滚；这里兜底手写 `BEGIN` 等还停在
+    /// 事务里的情况，否则之后的写入都会落进一个永远不会提交的事务。
+    fn recover_poisoned(&mut self) -> Result<(), AppError> {
+        if !self.is_autocommit() {
+            if let Err(e) = self.execute_batch("ROLLBACK") {
+                log::error!("数据库锁中毒后回滚未完成的事务失败: {e}");
+            }
+        }
+        if self.is_autocommit() {
+            Ok(())
+        } else {
+            Err(AppError::Database(
+                "Mutex lock failed: connection is still in a transaction after poisoning".into(),
+            ))
+        }
+    }
+}
+
+impl RecoverPoisoned for Option<crate::services::usage_stats::LogCountCache> {
+    /// 只是加速用的缓存，清空后下次查询重新统计。
+    fn recover_poisoned(&mut self) -> Result<(), AppError> {
+        *self = None;
+        Ok(())
+    }
+}
+
 /// 数据库连接封装
 ///
 /// 使用 Mutex 包装 Connection 以支持在多线程环境（如 Tauri State）中共享。
 /// rusqlite::Connection 本身不是 Sync 的，因此需要这层包装。
+#[derive(Clone)]
 pub struct Database {
-    pub(crate) conn: Mutex<Connection>,
-    pub(crate) logs_conn: Mutex<Connection>,
+    pub(crate) conn: Arc<Mutex<Connection>>,
+    pub(crate) read_cache: Arc<read_cache::ProxyReadCache>,
+    pub(crate) route_revisions: Arc<[AtomicU64; AppType::ALL.len()]>,
+    pub(crate) logs_conn: Arc<Mutex<Connection>>,
     /// 请求日志总数缓存，见 `services::usage_stats::LogCountCache`
-    pub(crate) log_count_cache: Mutex<Option<crate::services::usage_stats::LogCountCache>>,
+    pub(crate) log_count_cache: Arc<Mutex<Option<crate::services::usage_stats::LogCountCache>>>,
 }
 
-fn register_db_change_hook(conn: &Connection) {
+fn register_db_change_hook(conn: &Connection, cache: Arc<read_cache::ProxyReadCache>) {
+    // DELETE without WHERE normally skips row hooks. Disable only that optimization
+    // for cached tables, including when a prepared DELETE statement is reused.
+    let ddl_cache = cache.clone();
+    let mut dropping_table = None;
+    conn.authorizer(Some(
+        move |context: rusqlite::hooks::AuthContext<'_>| match context.action {
+            rusqlite::hooks::AuthAction::DropTable { table_name }
+            | rusqlite::hooks::AuthAction::DropTempTable { table_name } => {
+                ddl_cache.invalidate_table(table_name);
+                dropping_table = Some(table_name.to_owned());
+                rusqlite::hooks::Authorization::Allow
+            }
+            // SQLite also authorizes DELETE as part of DROP TABLE. IGNORE there
+            // would silently skip the DROP and break table-rebuilding migrations.
+            rusqlite::hooks::AuthAction::Delete { table_name }
+                if dropping_table.as_deref() == Some(table_name) =>
+            {
+                dropping_table = None;
+                rusqlite::hooks::Authorization::Allow
+            }
+            rusqlite::hooks::AuthAction::Delete {
+                table_name:
+                    "settings"
+                        | "proxy_config"
+                        | "model_pricing"
+                        | "providers"
+                        | "provider_endpoints",
+            } => rusqlite::hooks::Authorization::Ignore,
+            _ => rusqlite::hooks::Authorization::Allow,
+        },
+    ));
+    let rollback_cache = cache.clone();
+    conn.rollback_hook(Some(move || rollback_cache.invalidate_all()));
     conn.update_hook(Some(
-        |action: Action, _database: &str, table: &str, _row_id: i64| match action {
+        move |action: Action, _database: &str, table: &str, _row_id: i64| match action {
             Action::SQLITE_INSERT | Action::SQLITE_UPDATE | Action::SQLITE_DELETE => {
-                crate::services::webdav_auto_sync::notify_db_changed(table);
-                crate::services::s3_auto_sync::notify_db_changed(table);
+                cache.invalidate_table(table);
+                use crate::services::{auto_sync, s3_auto_sync, webdav_auto_sync};
+                auto_sync::notify_db_changed::<webdav_auto_sync::WebDavAutoSync>(table);
+                auto_sync::notify_db_changed::<s3_auto_sync::S3AutoSync>(table);
             }
             _ => {}
         },
@@ -113,6 +198,57 @@ fn register_db_change_hook(conn: &Connection) {
 }
 
 impl Database {
+    /// Requests capture this before reading routing policy so an overlapping
+    /// policy change cannot stamp an old selection with the new revision.
+    pub(crate) fn route_revision(&self, app: &AppType) -> u64 {
+        self.route_revisions[app.clone() as usize].load(Ordering::Acquire)
+    }
+
+    pub(crate) fn advance_route_revision(&self, app: &AppType) {
+        self.route_revisions[app.clone() as usize].fetch_add(1, Ordering::AcqRel);
+    }
+
+    fn configure_connection(conn: &Connection) -> Result<(), AppError> {
+        conn.execute_batch(
+            "PRAGMA busy_timeout = 5000;
+            PRAGMA journal_mode = WAL;
+            PRAGMA synchronous = NORMAL;
+            PRAGMA temp_store = MEMORY;
+            PRAGMA cache_size = -16000;",
+        )
+        .map_err(|e| AppError::Database(format!("Configure SQLite connection: {e}")))
+    }
+
+    /// Run synchronous SQLite/file work away from async executor workers.
+    pub(crate) async fn run_blocking<T: Send + 'static>(
+        &self,
+        work: impl FnOnce(&Database) -> Result<T, AppError> + Send + 'static,
+    ) -> Result<T, AppError> {
+        let db = self.clone();
+        // Startup also calls these async DAOs through futures::executor::block_on
+        // before entering Tokio. Tauri provides a runtime for that synchronous caller.
+        if let Ok(runtime) = tokio::runtime::Handle::try_current() {
+            runtime
+                .spawn_blocking(move || work(&db))
+                .await
+                .map_err(|e| AppError::Database(format!("Database worker failed: {e}")))?
+        } else {
+            tauri::async_runtime::spawn_blocking(move || work(&db))
+                .await
+                .map_err(|e| AppError::Database(format!("Database worker failed: {e}")))?
+        }
+    }
+
+    /// Call after stopping proxy writes, before explicit process exit/restart.
+    pub fn checkpoint_wal(&self) -> Result<(), AppError> {
+        let conn = lock_conn!(self.conn);
+        let busy: i64 = conn.query_row("PRAGMA wal_checkpoint(TRUNCATE)", [], |row| row.get(0))?;
+        if busy != 0 {
+            return Err(AppError::Database("WAL checkpoint is busy".into()));
+        }
+        Ok(())
+    }
+
     /// 初始化数据库连接并创建表
     ///
     /// 数据库文件位于 `~/.cc-switch/cc-switch.db`
@@ -149,11 +285,32 @@ impl Database {
                 .execute("PRAGMA auto_vacuum = INCREMENTAL;", [])
                 .map_err(|e| AppError::Database(format!("配置日志库 auto_vacuum 失败: {e}")))?;
         }
+        // Keep credentials and request history private on Unix.
+        #[cfg(unix)]
+        {
+            use std::os::unix::fs::PermissionsExt;
+            for path in [&db_path, &logs_path] {
+                if let Err(error) =
+                    std::fs::set_permissions(path, std::fs::Permissions::from_mode(0o600))
+                {
+                    log::warn!(
+                        "Failed to restrict permissions on {}: {error}",
+                        path.display()
+                    );
+                }
+            }
+        }
+        Self::configure_connection(&logs_conn)?;
+        Self::configure_connection(&conn)?;
+        let read_cache = Arc::new(read_cache::ProxyReadCache::default());
+        register_db_change_hook(&conn, read_cache.clone());
 
         let db = Self {
-            conn: Mutex::new(conn),
-            logs_conn: Mutex::new(logs_conn),
-            log_count_cache: Mutex::new(None),
+            conn: Arc::new(Mutex::new(conn)),
+            log_count_cache: Arc::new(Mutex::new(None)),
+            read_cache,
+            route_revisions: Arc::default(),
+            logs_conn: Arc::new(Mutex::new(logs_conn)),
         };
 
         let config_version = {
@@ -217,7 +374,7 @@ impl Database {
 
         {
             let conn = lock_conn!(db.conn);
-            register_db_change_hook(&conn);
+            register_db_change_hook(&conn, db.read_cache.clone());
         }
 
         if let Err(e) = db.ensure_incremental_auto_vacuum() {
@@ -266,17 +423,23 @@ impl Database {
         logs_conn
             .execute("PRAGMA foreign_keys = ON;", [])
             .map_err(|e| AppError::Database(e.to_string()))?;
+        Self::configure_connection(&logs_conn)?;
+        Self::configure_connection(&conn)?;
+        let read_cache = Arc::new(read_cache::ProxyReadCache::default());
+        register_db_change_hook(&conn, read_cache.clone());
 
         let db = Self {
-            conn: Mutex::new(conn),
-            logs_conn: Mutex::new(logs_conn),
-            log_count_cache: Mutex::new(None),
+            conn: Arc::new(Mutex::new(conn)),
+            log_count_cache: Arc::new(Mutex::new(None)),
+            read_cache,
+            route_revisions: Arc::default(),
+            logs_conn: Arc::new(Mutex::new(logs_conn)),
         };
         db.create_tables()?;
         {
             let conn = lock_conn!(db.conn);
             Self::set_user_version(&conn, SCHEMA_VERSION)?;
-            register_db_change_hook(&conn);
+            register_db_change_hook(&conn, db.read_cache.clone());
         }
         {
             let logs_conn = lock_logs_conn!(db.logs_conn);
@@ -553,5 +716,30 @@ impl Database {
             .query_row("SELECT COUNT(*) FROM prompts", [], |row| row.get(0))
             .map_err(|e| AppError::Database(e.to_string()))?;
         Ok(count == 0)
+    }
+}
+
+#[cfg(all(test, unix))]
+mod permission_tests {
+    use super::Database;
+    use crate::test_support::TempUserHome;
+    use serial_test::serial;
+    use std::os::unix::fs::PermissionsExt;
+
+    #[test]
+    #[serial]
+    fn database_init_restricts_db_file_to_0600_on_unix() {
+        let _home = TempUserHome::new();
+        let _db = Database::init().expect("Database::init");
+        let db_path = crate::config::get_app_config_dir().join("cc-switch.db");
+        let mode = std::fs::metadata(&db_path)
+            .expect("db metadata")
+            .permissions()
+            .mode()
+            & 0o777;
+        assert_eq!(
+            mode, 0o600,
+            "cc-switch.db contains credentials and must be 0600 on Unix, got {mode:o}"
+        );
     }
 }
