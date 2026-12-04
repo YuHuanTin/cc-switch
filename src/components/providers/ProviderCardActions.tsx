@@ -70,6 +70,8 @@ interface ProviderCardActionsProps {
   onEdit: () => void;
   onDelete: () => void;
   onDuplicate?: () => void;
+  /** 复制到其他应用：目标应用名 → 动作。为空时不出这一项。 */
+  onCopyToApps?: { app: string; label: string; onSelect: () => void }[];
   onTest?: () => void;
   isTesting?: boolean;
   onConfigureUsage?: () => void;
@@ -83,7 +85,7 @@ interface ProviderCardActionsProps {
 /**
  * 卡片右侧（v7）：主操作位（状态文字或按钮）→ 上移 / 下移（故障转移队列）→ 打开终端（Claude Code）
  * → 编辑 → ⋯。次要操作都在 ⋯ 里：跟当前模式有关的（聚合页、OpenClaw / OpenCode 的「设为默认」）在
- * 最前，然后是复制、检测连通、配置用量查询、删除。
+ * 最前，然后是复制、复制到其他应用（子菜单）、检测连通、配置用量查询、删除。
  * 按钮一律纯图标 + HoverTip；有禁用原因时改由 DisabledReason 的说明卡报原因。
  */
 export function ProviderCardActions({
@@ -92,6 +94,7 @@ export function ProviderCardActions({
   onEdit,
   onDelete,
   onDuplicate,
+  onCopyToApps,
   onTest,
   isTesting,
   onConfigureUsage,
@@ -101,6 +104,7 @@ export function ProviderCardActions({
 }: ProviderCardActionsProps) {
   const { t } = useTranslation();
   const { status, buttons, move, menuItems = [] } = presentation;
+  const hasCopyTargets = Boolean(onCopyToApps?.length);
 
   return (
     <div className="flex shrink-0 items-center gap-2">
@@ -216,6 +220,29 @@ export function ProviderCardActions({
               {t("provider.duplicate")}
             </DropdownMenuItem>
           )}
+          {hasCopyTargets && onCopyToApps && (
+            <DropdownMenuSub>
+              <DropdownMenuSubTrigger>
+                {t("provider.copyToApp")}
+                <ChevronRight
+                  aria-hidden="true"
+                  className="ml-auto h-3.5 w-3.5 text-fg-3"
+                />
+              </DropdownMenuSubTrigger>
+              <DropdownMenuPortal>
+                <DropdownMenuSubContent className="min-w-44">
+                  {onCopyToApps.map((target) => (
+                    <DropdownMenuItem
+                      key={target.app}
+                      onSelect={target.onSelect}
+                    >
+                      {target.label}
+                    </DropdownMenuItem>
+                  ))}
+                </DropdownMenuSubContent>
+              </DropdownMenuPortal>
+            </DropdownMenuSub>
+          )}
           {onTest && (
             <DropdownMenuItem disabled={isTesting} onSelect={onTest}>
               {isTesting && <Loader2 className="h-3.5 w-3.5 animate-spin" />}
@@ -227,7 +254,7 @@ export function ProviderCardActions({
               {t("provider.configureUsage")}
             </DropdownMenuItem>
           )}
-          {(onDuplicate || onTest || onConfigureUsage) && (
+          {(onDuplicate || hasCopyTargets || onTest || onConfigureUsage) && (
             <DropdownMenuSeparator />
           )}
           <DropdownMenuItem

@@ -61,6 +61,7 @@ type ListCallbacks = Pick<
   | "onEdit"
   | "onDelete"
   | "onDuplicate"
+  | "onCopyToApp"
   | "onConfigureUsage"
   | "onOpenWebsite"
   | "onOpenTerminal"

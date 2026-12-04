@@ -63,6 +63,11 @@ import {
   translatePiProviderMutationError,
 } from "@/utils/errorUtils";
 import { isTextEditableTarget } from "@/utils/domUtils";
+import {
+  buildCrossAppProvider,
+  type CrossCopyApp,
+} from "@/utils/crossAppCopy";
+import { generateUUID } from "@/utils/uuid";
 import { setZoom, stepZoom } from "@/lib/interfacePrefs";
 import { deepClone } from "@/utils/deepClone";
 import { isOfficialAccount } from "@/utils/providerCapabilities";
@@ -1376,6 +1381,52 @@ function App() {
     await addProvider(duplicatedProvider);
   };
 
+  /**
+   * 复制到其他应用：只搬名字、请求地址和 API Key，模型用目标应用的默认值（见
+   * `buildCrossAppProvider`）。只新增一行，不切换目标应用当前生效的供应商，也不写它的
+   * 配置文件。
+   */
+  const handleCopyProviderToApp = async (
+    provider: Provider,
+    target: CrossCopyApp,
+  ) => {
+    const copied = buildCrossAppProvider(target, provider, activeApp);
+    if (!copied) {
+      toast.error(
+        t("provider.copyToAppMissingCredentials", {
+          defaultValue: "这家供应商没有可复制的请求地址或 API Key",
+        }),
+      );
+      return;
+    }
+    try {
+      await providersApi.addWithoutSwitching(
+        { ...copied, id: generateUUID(), createdAt: Date.now() },
+        target,
+      );
+      await queryClient.invalidateQueries({ queryKey: ["providers", target] });
+      await providersApi.updateTrayMenu().catch((error) => {
+        console.error("[App] Failed to refresh tray menu after copy", error);
+      });
+      toast.success(
+        t("provider.copyToAppSuccess", {
+          app: APP_DISPLAY_NAME[target],
+          defaultValue: "已复制到 {{app}}",
+        }),
+        { closeButton: true },
+      );
+    } catch (error) {
+      const detail = extractErrorMessage(error);
+      toast.error(
+        t("notifications.addFailed", {
+          defaultValue: "添加供应商失败: {{error}}",
+          error: detail || t("common.unknown"),
+        }),
+        { closeButton: true },
+      );
+    }
+  };
+
   const confirmActionMessage = useMemo(() => {
     if (!confirmAction) return "";
 
@@ -1628,6 +1679,7 @@ function App() {
     onDelete: (provider: Provider) =>
       setConfirmAction({ provider, action: "delete" }),
     onDuplicate: handleDuplicateProvider,
+    onCopyToApp: handleCopyProviderToApp,
     onConfigureUsage: setUsageProvider,
     onOpenWebsite: handleOpenWebsite,
     onOpenTerminal:

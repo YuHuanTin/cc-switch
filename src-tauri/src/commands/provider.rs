@@ -97,6 +97,21 @@ pub async fn add_provider(
     .map_err(|e| format!("供应商添加任务执行失败: {e}"))?
 }
 
+/// 只把供应商存进列表，不写客户端配置、不动当前指针。跨应用复制用它：复制过去的那家
+/// 不该顶掉目标应用正在用的供应商，也不该改写它的配置文件（见前端 `buildCrossAppProvider`）。
+#[tauri::command]
+pub async fn add_provider_without_switching(
+    state: State<'_, AppState>,
+    app: String,
+    provider: Provider,
+) -> Result<bool, String> {
+    let app_type = AppType::from_str(&app)?;
+    run_db_task(&state, move |state| {
+        ProviderService::add_without_switching(state, app_type, provider)
+    })
+    .await
+}
+
 #[tauri::command]
 pub async fn update_provider(
     app_handle: tauri::AppHandle,

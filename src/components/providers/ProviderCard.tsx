@@ -91,6 +91,8 @@ interface ProviderCardProps {
   onConfigureUsage: (provider: Provider) => void;
   onOpenWebsite: (url: string) => void;
   onDuplicate?: (provider: Provider) => void;
+  /** 复制到其他应用：目标应用名 → 动作（见 `crossCopyTargets`） */
+  copyToApps?: { app: string; label: string; onSelect: () => void }[];
   onTest?: (provider: Provider) => void;
   onOpenTerminal?: (provider: Provider) => void;
   isTesting?: boolean;
@@ -221,6 +223,7 @@ export function ProviderCard({
   onConfigureUsage,
   onOpenWebsite,
   onDuplicate,
+  copyToApps,
   onTest,
   onOpenTerminal,
   isTesting,
@@ -764,6 +767,7 @@ export function ProviderCard({
                 ? () => onDuplicate(provider)
                 : undefined
             }
+            onCopyToApps={copyToApps}
             onTest={
               onTest && supportsConnectivityCheck(appId, provider)
                 ? () => onTest(provider)

@@ -117,6 +117,54 @@ describe("ProviderCardActions — mode items in the more menu", () => {
   });
 });
 
+describe("ProviderCardActions — copy to another app", () => {
+  async function openWithTargets(
+    targets: { app: string; label: string; onSelect: () => void }[],
+  ) {
+    const user = userEvent.setup();
+    render(
+      <ProviderCardActions
+        providerName="PackyCode"
+        presentation={{ buttons: [], chips: [] }}
+        onEdit={vi.fn()}
+        onDelete={vi.fn()}
+        onDuplicate={vi.fn()}
+        onCopyToApps={targets}
+      />,
+    );
+    await user.click(
+      screen.getByRole("button", { name: "providerCard.action.more" }),
+    );
+    return { user, menu: await screen.findByRole("menu") };
+  }
+
+  it("lists the target apps in a submenu", async () => {
+    const pick = vi.fn();
+    const { user, menu } = await openWithTargets([
+      { app: "codex", label: "Codex", onSelect: pick },
+      { app: "gemini", label: "Gemini CLI", onSelect: vi.fn() },
+    ]);
+
+    const trigger = within(menu).getByRole("menuitem", {
+      name: "provider.copyToApp",
+    });
+    await user.click(trigger);
+    const submenu = (await screen.findAllByRole("menu")).at(-1)!;
+    fireEvent.keyDown(
+      within(submenu).getByRole("menuitem", { name: "Codex" }),
+      { key: "Enter" },
+    );
+    expect(pick).toHaveBeenCalledTimes(1);
+  });
+
+  it("omits the submenu when there is nothing to copy to", async () => {
+    const { menu } = await openWithTargets([]);
+    expect(
+      within(menu).queryByRole("menuitem", { name: "provider.copyToApp" }),
+    ).toBeNull();
+  });
+});
+
 describe("ProviderCardActions — open terminal", () => {
   it("is a button on the card, not an item in the more menu", async () => {
     const user = userEvent.setup();

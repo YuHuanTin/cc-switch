@@ -123,6 +123,17 @@ export const providersApi = {
     });
   },
 
+  /**
+   * 只存进列表：不写客户端配置、不改当前供应商。跨应用复制用它（见 `crossAppCopy.ts`），
+   * 复制过去的那家不该顶掉目标应用正在用的供应商。
+   */
+  async addWithoutSwitching(provider: Provider, appId: AppId): Promise<boolean> {
+    return await invoke("add_provider_without_switching", {
+      provider,
+      app: appId,
+    });
+  },
+
   async update(
     provider: Provider,
     appId: AppId,

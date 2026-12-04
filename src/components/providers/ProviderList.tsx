@@ -38,6 +38,8 @@ import {
 } from "@/hooks/useHermes";
 import { useZcodeLiveProviderIds } from "@/hooks/useZcode";
 import { useStreamCheck } from "@/hooks/useStreamCheck";
+import { crossCopyTargets, type CrossCopyApp } from "@/utils/crossAppCopy";
+import { APP_DISPLAY_NAME } from "@/components/shell/AppGlyph";
 import { ProviderCard } from "@/components/providers/ProviderCard";
 import { ProviderEmptyState } from "@/components/providers/ProviderEmptyState";
 import { UnreadableEntriesNotice } from "@/components/common/UnreadableEntriesNotice";
@@ -91,6 +93,8 @@ interface ProviderListProps {
   onDisableOmo?: () => void;
   onDisableOmoSlim?: () => void;
   onDuplicate: (provider: Provider) => void;
+  /** 复制到其他应用（只带名字、地址和 Key） */
+  onCopyToApp?: (provider: Provider, target: CrossCopyApp) => void;
   onConfigureUsage?: (provider: Provider) => void;
   onOpenWebsite: (url: string) => void;
   onOpenTerminal?: (provider: Provider) => void;
@@ -121,6 +125,7 @@ export function ProviderList({
   onDisableOmo,
   onDisableOmoSlim,
   onDuplicate,
+  onCopyToApp,
   onConfigureUsage,
   onOpenWebsite,
   onOpenTerminal,
@@ -645,6 +650,15 @@ export function ProviderList({
       onEdit={onEdit}
       onDelete={onDelete}
       onDuplicate={onDuplicate}
+      copyToApps={
+        onCopyToApp
+          ? crossCopyTargets(appId, provider).map((target) => ({
+              app: target,
+              label: APP_DISPLAY_NAME[target],
+              onSelect: () => onCopyToApp(provider, target),
+            }))
+          : undefined
+      }
       onConfigureUsage={
         onConfigureUsage ? (item) => onConfigureUsage(item) : () => undefined
       }
@@ -816,6 +830,7 @@ interface SortableProviderCardProps {
   onEdit: (provider: Provider) => void;
   onDelete: (provider: Provider) => void;
   onDuplicate: (provider: Provider) => void;
+  copyToApps?: { app: string; label: string; onSelect: () => void }[];
   onConfigureUsage: (provider: Provider) => void;
   onOpenWebsite: (url: string) => void;
   onOpenTerminal?: (provider: Provider) => void;

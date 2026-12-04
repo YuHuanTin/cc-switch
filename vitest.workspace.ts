@@ -32,6 +32,7 @@ const NODE_UNISOLATED_INCLUDE = [
   "src/lib/utils/base64.test.ts",
   "src/lib/version.test.ts",
   "src/utils/codexConfigUtils.test.ts",
+  "src/utils/crossAppCopy.test.ts",
   "src/utils/deeplinkRisk.test.ts",
   "src/utils/grokBuildConfig.test.ts",
   "src/utils/providerCapabilities.test.ts",
