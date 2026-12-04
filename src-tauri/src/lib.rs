@@ -1251,7 +1251,7 @@ pub fn run() {
             tray_builder = tray_builder.menu(&menu);
             // 鼠标悬停提示（macOS 不设，见 `tray::TRAY_TOOLTIP_ENABLED`）
             if tray::TRAY_TOOLTIP_ENABLED {
-                tray_builder = tray_builder.tooltip("CC Switch");
+                tray_builder = tray_builder.tooltip(tray::DEFAULT_TRAY_TOOLTIP);
             }
 
             // 使用平台对应的托盘图标（macOS 使用模板图标适配深浅色）；出问题时 tray.rs 换成带圆点的那张
@@ -1905,7 +1905,9 @@ pub fn run() {
             commands::auth_logout,
             commands::agy_account_quota,
             commands::agy_account_last_quota,
+            commands::agy_account_import_current,
             commands::agy_account_open_login_terminal,
+            commands::agy_account_open_desktop,
             commands::workbuddy_account_live_state,
             commands::workbuddy_model_owners,
             commands::workbuddy_account_import_current,

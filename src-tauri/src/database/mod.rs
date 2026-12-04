@@ -56,7 +56,7 @@ use std::sync::{Arc, Mutex, MutexGuard};
 
 /// 当前 Schema 版本号
 /// 每次修改表结构时递增，并在 schema.rs 中添加相应的迁移逻辑
-pub(crate) const SCHEMA_VERSION: i32 = 29;
+pub(crate) const SCHEMA_VERSION: i32 = 30;
 
 /// 独立日志数据库的版本号。
 ///
