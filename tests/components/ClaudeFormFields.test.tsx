@@ -329,6 +329,49 @@ describe("ClaudeFormFields", () => {
     );
   });
 
+  it("一键设置以默认兜底模型为准，覆盖已有的角色映射", () => {
+    const onModelChange = vi.fn();
+    renderCopilotForm({
+      claudeModel: "fallback-model",
+      defaultSonnetModel: "another-sonnet",
+      defaultSonnetModelName: "Another Sonnet",
+      defaultOpusModel: "another-opus",
+      defaultOpusModelName: "Another Opus",
+      onModelChange,
+    });
+
+    fireEvent.click(screen.getByRole("button", { name: "一键设置" }));
+
+    for (const field of [
+      "ANTHROPIC_DEFAULT_SONNET_MODEL",
+      "ANTHROPIC_DEFAULT_OPUS_MODEL",
+      "ANTHROPIC_DEFAULT_FABLE_MODEL",
+      "ANTHROPIC_DEFAULT_HAIKU_MODEL",
+      "CLAUDE_CODE_SUBAGENT_MODEL",
+    ]) {
+      expect(onModelChange).toHaveBeenCalledWith(field, "fallback-model");
+    }
+    expect(onModelChange).toHaveBeenCalledWith(
+      "ANTHROPIC_DEFAULT_SONNET_MODEL_NAME",
+      "fallback-model",
+    );
+    expect(onModelChange).toHaveBeenCalledWith(
+      "ANTHROPIC_DEFAULT_OPUS_MODEL_NAME",
+      "fallback-model",
+    );
+  });
+
+  it("没填默认兜底模型时一键设置不可用", () => {
+    renderCopilotForm({
+      claudeModel: "",
+      defaultSonnetModel: "claude-sonnet",
+    });
+
+    expect(
+      screen.getByRole("button", { name: "一键设置" }),
+    ).toBeDisabled();
+  });
+
   it("Haiku 行也能勾 1M：勾选状态即模型名的 [1M] 后缀", () => {
     const onModelChange = vi.fn();
     renderCopilotForm({

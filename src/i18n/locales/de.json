@@ -2062,7 +2062,7 @@
     "fallbackModelHaikuMissing": "Die Haiku-Stufe ist leer: Hintergrundaufgaben senden den ursprünglichen Claude-Modellnamen an den Upstream, was Drittanbieter-Endpunkte möglicherweise ablehnen.",
     "fallbackModelMissing": "Leer: Anfragen, die keiner Stufe zugeordnet werden, senden den ursprünglichen Claude-Modellnamen an den Upstream und können fehlschlagen.",
     "quickSetModels": "Schnelleinstellung",
-    "quickSetSuccess": "Modellname auf alle Rollen angewendet",
+    "quickSetSuccess": "Standard-Fallback-Modell auf alle Rollen synchronisiert",
     "advancedOptionsToggle": "Erweiterte Optionen",
     "categoryOfficial": "Offiziell",
     "categoryCnOfficial": "Open-Source-Offiziell",

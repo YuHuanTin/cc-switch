@@ -2062,7 +2062,7 @@
     "fallbackModelHaikuMissing": "Haiku 一档没填：后台任务会用原始 Claude 模型名请求上游，第三方端点可能报错。",
     "fallbackModelMissing": "没填：没落到任何一档的请求会用原始 Claude 模型名发给上游，可能报错。",
     "quickSetModels": "一键设置",
-    "quickSetSuccess": "已将模型名称应用到所有角色",
+    "quickSetSuccess": "已将默认兜底模型同步到所有角色",
     "advancedOptionsToggle": "高级选项",
     "categoryOfficial": "官方",
     "categoryCnOfficial": "开源官方",

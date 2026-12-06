@@ -2062,7 +2062,7 @@
     "fallbackModelHaikuMissing": "Haiku の枠が未設定です。バックグラウンドタスクが元の Claude モデル名で上流へ要求し、サードパーティのエンドポイントではエラーになることがあります。",
     "fallbackModelMissing": "未設定です。どの枠にも当たらないリクエストが元の Claude モデル名で上流へ送られ、エラーになることがあります。",
     "quickSetModels": "一括設定",
-    "quickSetSuccess": "モデル名をすべての役割に適用しました",
+    "quickSetSuccess": "既定フォールバックモデルをすべての役割に同期しました",
     "advancedOptionsToggle": "詳細オプション",
     "categoryOfficial": "公式",
     "categoryCnOfficial": "オープンソース公式",

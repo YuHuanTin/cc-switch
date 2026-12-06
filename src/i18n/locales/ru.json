@@ -2062,7 +2062,7 @@
     "fallbackModelHaikuMissing": "Уровень Haiku пуст: фоновые задачи будут отправлять в upstream исходное имя модели Claude, которое сторонние эндпоинты могут отклонить.",
     "fallbackModelMissing": "Пусто: запросы, не сопоставленные ни с одним уровнем, будут отправлять в upstream исходное имя модели Claude и могут завершиться ошибкой.",
     "quickSetModels": "Быстрая настройка",
-    "quickSetSuccess": "Имя модели применено ко всем полям",
+    "quickSetSuccess": "Модель fallback по умолчанию применена ко всем ролям",
     "advancedOptionsToggle": "Дополнительные параметры",
     "categoryOfficial": "Официальный",
     "categoryCnOfficial": "Официальный с открытым исходным кодом",

@@ -1991,7 +1991,7 @@
     "fallbackModelHaikuMissing": "Haiku katmanı boş: arka plan görevleri, üçüncü taraf uç noktalarının reddedebileceği orijinal Claude model adını yukarı akışa gönderecektir.",
     "fallbackModelMissing": "Boş: Herhangi bir katmanla eşleşmeyen istekler, orijinal Claude model adını yukarı akışa gönderir ve başarısız olabilir.",
     "quickSetModels": "Hızlı Ayar",
-    "quickSetSuccess": "Tüm rollere uygulanan model adı",
+    "quickSetSuccess": "Varsayılan geri dönüş modeli tüm rollere senkronize edildi",
     "advancedOptionsToggle": "Gelişmiş Seçenekler",
     "categoryOfficial": "Resmi",
     "categoryCnOfficial": "Açık Kaynak Resmi",

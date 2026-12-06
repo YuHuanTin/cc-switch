@@ -2062,7 +2062,7 @@
     "fallbackModelHaikuMissing": "Haiku tier is empty: background tasks will send the original Claude model name upstream, which third-party endpoints may reject.",
     "fallbackModelMissing": "Empty: requests that don't map to any tier will send the original Claude model name upstream and may fail.",
     "quickSetModels": "Quick Set",
-    "quickSetSuccess": "Model name applied to all roles",
+    "quickSetSuccess": "Default fallback model synced to all roles",
     "advancedOptionsToggle": "Advanced Options",
     "categoryOfficial": "Official",
     "categoryCnOfficial": "Opensource Official",

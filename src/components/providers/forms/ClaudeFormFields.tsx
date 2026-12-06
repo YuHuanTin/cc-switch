@@ -1218,14 +1218,8 @@ export function ClaudeFormFields({
                     variant="outline"
                     size="sm"
                     onClick={() => {
-                      // 按面板从上到下取值，默认兜底模型最后使用。
-                      const value =
-                        defaultSonnetModel ||
-                        defaultOpusModel ||
-                        defaultFableModel ||
-                        defaultHaikuModel ||
-                        subagentModel ||
-                        claudeModel;
+                      // 以「默认兜底模型」为准，同步到所有模型角色映射。
+                      const value = claudeModel.trim();
                       if (value) {
                         for (const row of modelRoleRows) {
                           onModelChange(row.modelField, value);
@@ -1238,19 +1232,13 @@ export function ClaudeFormFields({
                         }
                         toast.success(
                           t("providerForm.quickSetSuccess", {
-                            defaultValue: "已将模型名称应用到所有角色",
+                            defaultValue:
+                              "已将默认兜底模型同步到所有角色",
                           }),
                         );
                       }
                     }}
-                    disabled={
-                      !claudeModel &&
-                      !defaultHaikuModel &&
-                      !defaultSonnetModel &&
-                      !defaultOpusModel &&
-                      !defaultFableModel &&
-                      !subagentModel
-                    }
+                    disabled={!claudeModel.trim()}
                     className="h-7 gap-1"
                   >
                     <Wand2 className="h-3.5 w-3.5" />
