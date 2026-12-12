@@ -73,7 +73,7 @@ static TRAY_SECTION_SUBMENUS: LazyLock<Mutex<HashMap<AppType, Submenu<tauri::Wry
 #[derive(Clone, Copy)]
 pub struct TrayTexts {
     pub show_main: &'static str,
-    pub open_website: &'static str,
+    pub log_level: &'static str,
     pub lightweight_mode: &'static str,
     pub quit: &'static str,
     /// 有应用在用路由服务时的「退出」：写明后果（客户端指回直连、路由服务停止，下次打开自动接回）。
@@ -212,7 +212,7 @@ impl TrayTexts {
         match language {
             "en" => Self {
                 show_main: "Open CC Switch",
-                open_website: "Open official website",
+                log_level: "Log level",
                 lightweight_mode: "Lightweight mode",
                 quit: "Quit CC Switch",
                 quit_stops_routing: "Quit CC Switch (stops the routing service)",
@@ -283,7 +283,7 @@ impl TrayTexts {
             },
             "ko" => Self {
                 show_main: "CC Switch 열기",
-                open_website: "공식 웹사이트 열기",
+                log_level: "로그 수준",
                 lightweight_mode: "경량 모드",
                 quit: "CC Switch 종료",
                 quit_stops_routing: "CC Switch 종료 (라우팅 서비스 중지)",
@@ -352,7 +352,7 @@ impl TrayTexts {
             },
             "de" => Self {
                 show_main: "CC Switch öffnen",
-                open_website: "Offizielle Website öffnen",
+                log_level: "Protokollstufe",
                 lightweight_mode: "Lightweight-Modus",
                 quit: "CC Switch beenden",
                 quit_stops_routing: "CC Switch beenden (Routing-Dienst wird gestoppt)",
@@ -423,7 +423,7 @@ impl TrayTexts {
             },
             "ru" => Self {
                 show_main: "Открыть CC Switch",
-                open_website: "Открыть официальный сайт",
+                log_level: "Уровень логов",
                 lightweight_mode: "Облегчённый режим",
                 quit: "Выйти из CC Switch",
                 quit_stops_routing: "Выйти из CC Switch (служба маршрутизации остановится)",
@@ -492,7 +492,7 @@ impl TrayTexts {
             },
             "tr" => Self {
                 show_main: "CC Switch'i aç",
-                open_website: "Resmî web sitesini aç",
+                log_level: "Günlük düzeyi",
                 lightweight_mode: "Hafif mod",
                 quit: "CC Switch'ten çık",
                 quit_stops_routing: "CC Switch'ten çık (yönlendirme hizmeti durur)",
@@ -561,7 +561,7 @@ impl TrayTexts {
             },
             "ja" => Self {
                 show_main: "CC Switch を開く",
-                open_website: "公式サイトを開く",
+                log_level: "ログレベル",
                 lightweight_mode: "軽量モード",
                 quit: "CC Switch を終了",
                 quit_stops_routing: "CC Switch を終了（ルーティングサービスが停止します）",
@@ -632,7 +632,7 @@ impl TrayTexts {
             },
             "zh-TW" => Self {
                 show_main: "開啟 CC Switch",
-                open_website: "開啟官方網站",
+                log_level: "日誌層級",
                 lightweight_mode: "輕量模式",
                 quit: "退出 CC Switch",
                 quit_stops_routing: "退出 CC Switch（路由服務會停止）",
@@ -701,7 +701,7 @@ impl TrayTexts {
             },
             _ => Self {
                 show_main: "打开 CC Switch",
-                open_website: "打开官方网站",
+                log_level: "日志级别",
                 lightweight_mode: "轻量模式",
                 quit: "退出 CC Switch",
                 quit_stops_routing: "退出 CC Switch（路由服务会停止）",
@@ -2266,6 +2266,8 @@ struct MenuStatus {
     provider_hints: Vec<(AppType, String, Option<String>)>,
     /// 客户端在外部添加 / 移除供应商或配置损坏时，原生菜单的勾选和可点击状态要更新。
     additive_membership: Vec<(AppType, Option<Vec<String>>)>,
+    /// 当前日志级别（error / warn / info / debug / trace）。
+    log_level: String,
 }
 
 // ─── 菜单模型（纯数据）────────────────────────────────────────────────────────
@@ -2703,7 +2705,27 @@ fn build_menu_model(
         lightweight,
     ));
     menu.push(TrayEntry::Separator);
-    menu.push(TrayEntry::item("open_website", texts.open_website));
+    let current_log_level = if status.log_level.is_empty() {
+        "info"
+    } else {
+        status.log_level.as_str()
+    };
+    menu.push(TrayEntry::Submenu {
+        id: "log_level_menu".to_string(),
+        text: texts.log_level.to_string(),
+        app: None,
+        children: ["error", "warn", "info", "debug", "trace"]
+            .into_iter()
+            .map(|level| {
+                TrayEntry::check(
+                    format!("log_level:{level}"),
+                    level.to_ascii_uppercase(),
+                    true,
+                    current_log_level.eq_ignore_ascii_case(level),
+                )
+            })
+            .collect(),
+    });
     // 不换成系统自带的 quit：它不经过 app.exit(0) 的退出流程，客户端指回直连、停服务只能在
     // RunEvent::Exit 里限时补做（见 lib.rs 的 cleanup_before_system_exit）。
     // 有应用在用路由服务时把这个后果写在「退出」上（后果不进说明，写在按钮文字里）。
@@ -2768,6 +2790,11 @@ fn collect_status(
         feedback: current_feedback(),
         routing_in_use: routing_in_use(app_state),
         update_ready: crate::app_update::ready().map(|ready| ready.version),
+        log_level: app_state
+            .db
+            .get_log_config()
+            .map(|c| c.level)
+            .unwrap_or_else(|_| "info".to_string()),
         provider_hints: snapshots
             .iter()
             .flat_map(|snapshot| {
@@ -3619,11 +3646,6 @@ pub fn handle_tray_menu_event(app: &tauri::AppHandle, event_id: &str) {
                 }
             });
         }
-        "open_website" => {
-            if let Err(e) = crate::host_open::open_url(app, "https://ccswitch.io") {
-                log::error!("打开官方网站失败: {e}");
-            }
-        }
         "lightweight_mode" => {
             if crate::lightweight::is_lightweight_mode() {
                 if let Err(e) = crate::lightweight::exit_lightweight_mode(app) {
@@ -3638,6 +3660,24 @@ pub fn handle_tray_menu_event(app: &tauri::AppHandle, event_id: &str) {
             app.exit(0);
         }
         _ => {
+            if let Some(level) = event_id.strip_prefix("log_level:") {
+                if matches!(level, "error" | "warn" | "info" | "debug" | "trace") {
+                    if let Some(app_state) = app.try_state::<AppState>() {
+                        let mut config = app_state.db.get_log_config().unwrap_or_default();
+                        config.enabled = true;
+                        config.level = level.to_string();
+                        match app_state.db.set_log_config(&config) {
+                            Ok(()) => {
+                                log::set_max_level(config.to_level_filter());
+                                log::info!("托盘切换日志级别: {}", config.level);
+                                refresh_tray_menu(app);
+                            }
+                            Err(e) => log::error!("托盘保存日志级别失败: {e}"),
+                        }
+                    }
+                }
+                return;
+            }
             if let Some(navigation) = parse_nav_id(event_id) {
                 navigate(app, navigation);
                 return;

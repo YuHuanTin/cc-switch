@@ -2232,6 +2232,35 @@ fn lightweight_mode_is_a_check_item() {
 }
 
 #[test]
+fn log_level_submenu_replaces_open_website_and_checks_current_level() {
+    let status = MenuStatus {
+        log_level: "debug".to_string(),
+        ..Default::default()
+    };
+    let menu = build_menu_model(&zh(), &status, &[], false, now());
+    assert!(!menu
+        .iter()
+        .any(|entry| matches!(entry, TrayEntry::Item { id, .. } if id == "open_website")));
+    let submenu = menu.iter().find_map(|entry| match entry {
+        TrayEntry::Submenu {
+            id, text, children, ..
+        } if id == "log_level_menu" => Some((text, children)),
+        _ => None,
+    });
+    let (title, items) = submenu.expect("log_level_menu submenu should exist");
+    assert_eq!(title, "日志级别");
+    assert_eq!(items.len(), 5);
+    assert!(items.iter().any(|item| matches!(
+        item,
+        TrayEntry::Check { id, checked: true, .. } if id == "log_level:debug"
+    )));
+    assert!(items.iter().any(|item| matches!(
+        item,
+        TrayEntry::Check { id, checked: false, .. } if id == "log_level:info"
+    )));
+}
+
+#[test]
 fn stack_header_falls_back_to_the_generic_word_without_a_default() {
     let mut app = snapshot(
         AppType::Claude,

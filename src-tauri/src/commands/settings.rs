@@ -830,11 +830,13 @@ pub async fn get_log_config(
 
 #[tauri::command]
 pub async fn set_log_config(
+    app: tauri::AppHandle,
     state: tauri::State<'_, crate::AppState>,
     config: crate::proxy::types::LogConfig,
 ) -> Result<bool, String> {
     state.db.set_log_config(&config)?;
     log::set_max_level(config.to_level_filter());
+    crate::tray::refresh_tray_menu(&app);
     log::info!(
         "日志配置已更新: enabled={}, level={}",
         config.enabled,
