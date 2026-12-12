@@ -23,7 +23,7 @@ use tauri::{Emitter, Manager};
 
 use crate::app_config::AppType;
 use crate::error::AppError;
-use crate::provider::{PaceWindow, Provider};
+use crate::provider::Provider;
 use crate::provider_kind::ProviderKind;
 use crate::services::usage_cache::UsageCache;
 use crate::store::AppState;
@@ -926,10 +926,6 @@ struct QuotaLine {
     /// 档名（重置说明用；余额等没有档名）。
     label: Option<&'static str>,
     resets_at: Option<String>,
-    /// 这一档的周期总秒数（用于绘制时间进度闸刀）；非周期档位为空。
-    window_seconds: Option<u64>,
-    /// 要上色的那段数值（还有余额时的金额，照卡片 `balanceLine` 的 `emphasis`）；其余为空。
-    emphasis: Option<String>,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -945,16 +941,11 @@ enum QuotaFailure {
 
 #[derive(Debug, Clone, PartialEq)]
 enum QuotaView {
-    Lines {
-        lines: Vec<QuotaLine>,
-        queried_at: Option<i64>,
-        reset_credits: Option<usize>,
-    },
+    Lines(Vec<QuotaLine>),
     Failed(QuotaFailure),
 }
 
 struct TierEntry<'a> {
-    pace_window: PaceWindow,
     name: &'a str,
     utilization: f64,
     resets_at: Option<String>,
@@ -965,7 +956,6 @@ fn tier_line(
     label: &'static str,
     utilization: f64,
     resets_at: Option<String>,
-    window_seconds: Option<u64>,
 ) -> QuotaLine {
     let left = (100.0 - utilization).round().max(0.0);
     let text = if left <= 0.0 {
@@ -982,15 +972,7 @@ fn tier_line(
         left,
         label: Some(label),
         resets_at,
-        window_seconds,
-        emphasis: None,
     }
-}
-
-/// 窗口档名仅靠离重置天数推断的服务（Grok 账单响应未提供周期总长，月额度剩 4–12 天会被归为 weekly_limit）；
-/// 在接口确认真实周期起止前不下发 `window_seconds`，避免托盘面板画出误导性时间进度线。
-fn is_inferred_window_tool(tool: &str) -> bool {
-    matches!(tool, "grokbuild" | "xai_oauth")
 }
 
 /// 已知档位按组合并成额度行（每组取利用率最高的那档）。
@@ -1006,19 +988,11 @@ fn grouped_tier_lines(texts: &TrayTexts, entries: &[TierEntry<'_>]) -> Vec<Quota
                     .unwrap_or(std::cmp::Ordering::Equal)
             });
         if let Some(entry) = worst {
-            let window_seconds = match entry.pace_window {
-                PaceWindow::ByTier => {
-                    tier_window_seconds(group, entry.name, entry.resets_at.as_deref())
-                }
-                PaceWindow::Unknown => None,
-                PaceWindow::Seconds(seconds) => Some(seconds),
-            };
             lines.push(tier_line(
                 texts,
                 tier_label(texts, group, entry.name),
                 entry.utilization,
                 entry.resets_at.clone(),
-                window_seconds,
             ));
         }
     }
@@ -1052,22 +1026,13 @@ fn format_subscription_quota(
         .tiers
         .iter()
         .map(|tier| TierEntry {
-            pace_window: if is_inferred_window_tool(&quota.tool) {
-                PaceWindow::Unknown
-            } else {
-                tier.pace_window
-            },
             name: tier.name.as_str(),
             utilization: tier.utilization,
             resets_at: tier.resets_at.clone(),
         })
         .collect();
     let lines = grouped_tier_lines(texts, &entries);
-    (!lines.is_empty()).then_some(QuotaView::Lines {
-        lines,
-        queried_at: quota.queried_at,
-        reset_credits: quota.reset_credits.as_ref().map(|c| c.expires_at.len()),
-    })
+    (!lines.is_empty()).then_some(QuotaView::Lines(lines))
 }
 
 fn tier_pct(data: &crate::provider::UsageData) -> Option<f64> {
@@ -1110,8 +1075,6 @@ fn plan_line(texts: &TrayTexts, data: &crate::provider::UsageData) -> Option<Quo
             left: -1.0,
             label: None,
             resets_at: None,
-            window_seconds: None,
-            emphasis: None,
         });
     }
     let unit = data.unit.as_deref();
@@ -1140,29 +1103,19 @@ fn plan_line(texts: &TrayTexts, data: &crate::provider::UsageData) -> Option<Quo
                             .map(|dt| dt.and_utc().to_rfc3339())
                     })
             });
-        let window = reset.as_deref().and_then(calendar_month_window_seconds);
-        return Some(tier_line(
-            texts,
-            texts.tier_premium,
-            utilization,
-            reset,
-            window,
-        ));
+        return Some(tier_line(texts, texts.tier_premium, utilization, reset));
     }
     if let Some(remaining) = data.remaining {
         // 余额不提示「快用完」，只有用完才算（和卡片 `quotaRules.balanceLine` 一致）；
-        // 用完也照写金额（欠费就是负数，#8812），整行变色、金额不另上绿色
+        // 用完也照写金额（欠费就是负数，#8812）
         let left = if remaining <= 0.0 { 0.0 } else { f64::INFINITY };
         let value = amount(remaining, unit);
         let text = fill(texts.balance, &[("value", &value)]);
-        let emphasis = (remaining > 0.0).then_some(value);
         return Some(QuotaLine {
             text,
             left,
             label: None,
             resets_at: None,
-            window_seconds: None,
-            emphasis,
         });
     }
     data.used.map(|used| QuotaLine {
@@ -1170,15 +1123,12 @@ fn plan_line(texts: &TrayTexts, data: &crate::provider::UsageData) -> Option<Quo
         left: f64::INFINITY,
         label: None,
         resets_at: None,
-        window_seconds: None,
-        emphasis: None,
     })
 }
 
 fn format_script_result(
     texts: &TrayTexts,
     result: &crate::provider::UsageResult,
-    queried_at: i64,
 ) -> Option<QuotaView> {
     if !result.success {
         return Some(QuotaView::Failed(QuotaFailure::Other));
@@ -1195,7 +1145,6 @@ fn format_script_result(
             }
             Some(TierEntry {
                 name,
-                pace_window: d.pace_window,
                 utilization: tier_pct(d)?,
                 resets_at: resets_at_from_extra(d.extra.as_deref()),
             })
@@ -1207,11 +1156,7 @@ fn format_script_result(
             .filter(|d| !d.plan_name.as_deref().is_some_and(is_known_tier))
             .filter_map(|d| plan_line(texts, d)),
     );
-    (!lines.is_empty()).then_some(QuotaView::Lines {
-        lines,
-        queried_at: Some(queried_at),
-        reset_credits: None,
-    })
+    (!lines.is_empty()).then_some(QuotaView::Lines(lines))
 }
 
 fn worst_left(lines: &[QuotaLine]) -> f64 {
@@ -1224,7 +1169,7 @@ fn worst_left(lines: &[QuotaLine]) -> f64 {
 /// 应用行标题里的额度：`(文字, 快用完)`。每档都写（#8011：只留剩余最少的两档时，
 /// 5 小时 / 周 / 月三档的 5 小时几乎总被挤掉）。查询失败时标题不写额度，原因写在子菜单里。
 fn quota_title(view: &QuotaView) -> Option<(String, bool)> {
-    let QuotaView::Lines { lines, .. } = view else {
+    let QuotaView::Lines(lines) = view else {
         return None;
     };
     let text = lines
@@ -1257,7 +1202,7 @@ fn quota_note(
                 .to_string(),
             )
         }
-        QuotaView::Lines { lines, .. } => lines,
+        QuotaView::Lines(lines) => lines,
     };
     let worst = lines
         .iter()
@@ -1464,8 +1409,8 @@ fn cached_usage_view(
         TrayUsageSource::AgyAccount(id) => usage_cache.with_agy_account(id, subscription),
         TrayUsageSource::Subscription => usage_cache.with_subscription(app_type, subscription),
         TrayUsageSource::Script => {
-            usage_cache.with_script(app_type, provider_id, |result, queried_at| {
-                format_script_result(texts, result, queried_at)
+            usage_cache.with_script(app_type, provider_id, |result| {
+                format_script_result(texts, result)
             })
         }
     }

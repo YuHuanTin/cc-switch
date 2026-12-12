@@ -658,7 +658,7 @@ fn fable_stays_separate_and_weekly_aliases_use_the_highest() {
             tier(TIER_SEVEN_DAY_FABLE, 30.0),
         ],
     );
-    let Some(QuotaView::Lines { lines, .. }) = format_subscription_quota(&en(), &quota) else {
+    let Some(QuotaView::Lines(lines)) = format_subscription_quota(&en(), &quota) else {
         panic!("expected lines");
     };
     let texts: Vec<&str> = lines.iter().map(|line| line.text.as_str()).collect();
@@ -691,7 +691,7 @@ fn kimi_monthly_pools_stay_separate_in_the_tray() {
             usage_data(Some("kimi_monthly_code"), 35.0),
         ],
     );
-    let Some(QuotaView::Lines { lines, .. }) = format_script_result(&zh(), &result, 123) else {
+    let Some(QuotaView::Lines(lines)) = format_script_result(&zh(), &result) else {
         panic!("expected lines");
     };
     let texts: Vec<&str> = lines.iter().map(|line| line.text.as_str()).collect();
@@ -716,7 +716,7 @@ fn monthly_and_thirty_day_windows_keep_their_own_words() {
             usage_data(Some(TIER_MONTHLY), 42.0),
         ],
     );
-    let Some(QuotaView::Lines { lines, .. }) = format_script_result(&zh(), &volcengine, 123) else {
+    let Some(QuotaView::Lines(lines)) = format_script_result(&zh(), &volcengine) else {
         panic!("expected lines");
     };
     assert_eq!(lines[2].text, "每月剩余 58%");
@@ -738,7 +738,7 @@ fn flattened_subscription_tiers_match_the_subscription_text() {
         ],
     );
     assert_eq!(
-        format_script_result(&en(), &result, quota.queried_at.unwrap()),
+        format_script_result(&en(), &result),
         format_subscription_quota(&en(), &quota)
     );
 }
@@ -756,13 +756,7 @@ fn balance_is_shown_and_never_warns_before_running_out() {
         remaining: Some(remaining),
         unit: Some("CNY".to_string()),
     };
-    let one = |data| {
-        title(format_script_result(
-            &zh(),
-            &usage_result(true, vec![data]),
-            123,
-        ))
-    };
+    let one = |data| title(format_script_result(&zh(), &usage_result(true, vec![data])));
     assert_eq!(
         one(balance(82.1, None)),
         Some(("余额 82.10 CNY".to_string(), false))
@@ -788,14 +782,6 @@ fn balance_is_shown_and_never_warns_before_running_out() {
         one(balance(-0.004, None)),
         Some(("余额 0.00 CNY".to_string(), false))
     );
-
-    // 面板只给还有的余额金额上绿色；用完的那行整行变色，金额不另上色
-    let emphasis = |data| match format_script_result(&zh(), &usage_result(true, vec![data]), 123) {
-        Some(QuotaView::Lines { lines, .. }) => lines[0].emphasis.clone(),
-        _ => panic!("expected quota lines"),
-    };
-    assert_eq!(emphasis(balance(82.1, None)), Some("82.10 CNY".to_string()));
-    assert_eq!(emphasis(balance(0.0, Some(100.0))), None);
 }
 
 #[test]
@@ -815,22 +801,12 @@ fn copilot_premium_requests_use_the_card_word() {
         title(format_script_result(
             &zh(),
             &usage_result(true, vec![copilot(300.0, 180.0)]),
-            123
         )),
         Some(("Credits 剩余 60%".to_string(), false))
     );
-    let view =
-        format_script_result(&en(), &usage_result(true, vec![copilot(300.0, 180.0)]), 123).unwrap();
-    let panel = panel_quota(&en(), &view, chrono::Local::now());
-    assert_eq!(panel.queried_at, Some(123));
-    assert_eq!(
-        panel.lines[0].resets_at.as_deref(),
-        Some("2026-11-01T00:00:00+00:00")
-    );
-    assert_eq!(panel.lines[0].window_seconds, Some(31 * DAY_SECS));
     // Free 计划不含 Credits（总额 0）：不显示，不能写成「余额 0」
     assert_eq!(
-        format_script_result(&zh(), &usage_result(true, vec![copilot(0.0, 0.0)]), 123),
+        format_script_result(&zh(), &usage_result(true, vec![copilot(0.0, 0.0)])),
         None
     );
 }
@@ -843,12 +819,11 @@ fn expired_plan_and_failed_queries() {
         title(format_script_result(
             &zh(),
             &usage_result(true, vec![expired]),
-            123
         )),
         Some(("套餐已过期".to_string(), false))
     );
 
-    let failed = format_script_result(&zh(), &usage_result(false, vec![]), 123);
+    let failed = format_script_result(&zh(), &usage_result(false, vec![]));
     assert_eq!(failed, Some(QuotaView::Failed(QuotaFailure::Other)));
     // 查询失败时标题不写额度，原因写在子菜单里。
     assert_eq!(title(failed.clone()), None);
@@ -2098,18 +2073,12 @@ fn service_down_shows_the_problem_row_and_needs_attention_instead_of_quota() {
     mapping.needs_routing = true;
     let mut desktop = snapshot(AppType::ClaudeDesktop, TrayMode::Route, vec![mapping]);
     desktop.service_down = true;
-    desktop.quota = Some(QuotaView::Lines {
-        queried_at: None,
-        reset_credits: None,
-        lines: vec![tier_line(
-            &zh(),
-            zh().tier_weekly,
-            "7d",
-            20.0,
-            None,
-            Some(SEVEN_DAY_SECS),
-        )],
-    });
+    desktop.quota = Some(QuotaView::Lines(vec![tier_line(
+        &zh(),
+        zh().tier_weekly,
+        20.0,
+        None,
+    )]));
     let mut apps = [desktop];
     let problems = [TrayProblem::ServiceDown { port: 15721 }];
     mark_attention(&mut apps, &problems);
@@ -2195,7 +2164,7 @@ fn app_row_title_writes_every_tier_including_the_roomy_five_hour_one() {
             usage_data(Some(TIER_MONTHLY), 70.0),
         ],
     );
-    app.quota = format_script_result(&zh(), &volcengine, 123);
+    app.quota = format_script_result(&zh(), &volcengine);
     assert_eq!(
         app_row_title(&zh(), &app),
         "Claude Code · 火山方舟 · 5 小时剩余 90% · 每周剩余 40% · 每月剩余 30%"
