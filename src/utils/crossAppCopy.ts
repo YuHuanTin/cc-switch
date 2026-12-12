@@ -1,8 +1,8 @@
 // 把一家供应商复制到另一个应用：只搬名字、请求地址和 API Key，模型用目标应用的默认值。
 //
-// 只在「URL + Key」形状的五个应用之间做（Claude Code / Claude Desktop / Codex /
-// Gemini CLI / Grok Build）：它们的配置都是「base url + key + 默认模型」，搬过去能直接用。
-// 其余应用（累加式、Pi 一族、Antigravity…）的配置形状各不相同，不在这里转换。
+// 只在「URL + Key」形状的六个应用之间做（Claude Code / Claude Desktop / Codex /
+// Gemini CLI / Antigravity / Grok Build）：搬过去能直接用或按需补模型。
+// 其余应用（累加式、Pi 一族…）的配置形状各不相同，不在这里转换。
 import type { AppId } from "@/lib/api/types";
 import type { Provider } from "@/types";
 import {
@@ -24,6 +24,7 @@ export const CROSS_COPY_APPS = [
   "claude-desktop",
   "codex",
   "gemini",
+  "agy",
   "grokbuild",
 ] as const;
 
@@ -81,6 +82,7 @@ export function readCopyCredentials(
       };
     }
     case "gemini":
+    case "agy":
       return {
         baseUrl: text(env.GOOGLE_GEMINI_BASE_URL),
         apiKey: text(env.GEMINI_API_KEY) || text(env.GOOGLE_API_KEY),
@@ -179,6 +181,14 @@ export function buildCrossAppProvider(
           GOOGLE_GEMINI_BASE_URL: toRootBaseUrl(baseUrl),
           GEMINI_API_KEY: apiKey,
           GEMINI_MODEL: CROSS_COPY_DEFAULT_MODELS.gemini,
+        },
+      };
+      return base;
+    case "agy":
+      base.settingsConfig = {
+        env: {
+          GOOGLE_GEMINI_BASE_URL: toRootBaseUrl(baseUrl),
+          GEMINI_API_KEY: apiKey,
         },
       };
       return base;

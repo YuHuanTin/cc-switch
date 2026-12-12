@@ -77,6 +77,10 @@ describe("readCopyCredentials", () => {
       baseUrl: "https://open.cherryin.net",
       apiKey: "sk-gemini",
     });
+    expect(readCopyCredentials("agy", geminiProvider)).toEqual({
+      baseUrl: "https://open.cherryin.net",
+      apiKey: "sk-gemini",
+    });
     expect(readCopyCredentials("grokbuild", grokProvider)).toEqual({
       baseUrl: "https://apinebula.ai/v1",
       apiKey: "sk-grok",
@@ -189,6 +193,16 @@ describe("buildCrossAppProvider", () => {
         GOOGLE_GEMINI_BASE_URL: "https://www.packyapi.ai",
         GEMINI_API_KEY: "sk-codex",
         GEMINI_MODEL: "gemini-3.8-flash",
+      },
+    });
+  });
+
+  it("copies to Antigravity with base url and api key only", () => {
+    const copied = buildCrossAppProvider("agy", codexProvider, "codex");
+    expect(copied?.settingsConfig).toEqual({
+      env: {
+        GOOGLE_GEMINI_BASE_URL: "https://www.packyapi.ai",
+        GEMINI_API_KEY: "sk-codex",
       },
     });
   });
