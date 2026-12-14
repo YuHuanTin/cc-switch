@@ -590,9 +590,15 @@ pub fn run() {
         .setup(|app| {
             let _ = rustls::crypto::ring::default_provider().install_default();
 
+            #[cfg(unix)]
+            crate::config::ensure_private_default_app_config_dir(
+                &crate::config::get_default_app_config_dir(),
+            )?;
+
             // 预先刷新 Store 覆盖配置，确保后续路径读取正确（日志/数据库等）
             app_store::refresh_app_config_dir_override(app.handle());
-            panic_hook::init_app_config_dir(crate::config::get_app_config_dir());
+            let app_config_dir = crate::config::get_app_config_dir();
+            panic_hook::init_app_config_dir(app_config_dir);
 
             // 初始化日志（输出到 <app_config_dir>/logs/cc-switch.log）
             {
@@ -1474,6 +1480,14 @@ pub fn run() {
                 crate::services::provider::codex_official_models::start_background_checks(
                     state.inner().clone(),
                 );
+                // 为本机已保存的官方账号补齐卡片，保留其他设备同步来的卡片配置。
+                let sync_handle = app_handle.clone();
+                tauri::async_runtime::spawn(async move {
+                    crate::commands::official_cards_sync::sync_all_official_account_cards_on_startup(
+                        &sync_handle,
+                    )
+                    .await;
+                });
 
                 // Backup and log maintenance can hold the database lock for a
                 // long time. Keep disk work off both the UI and async workers.
@@ -1518,10 +1532,15 @@ pub fn run() {
                                     log::warn!("Usage cost startup backfill failed: {error}");
                                 }
                             }
-                            if !crate::settings::get_settings().session_auto_sync_enabled {
-                                return crate::services::session_usage::SessionSyncResult::default();
-                            }
-                            crate::services::session_usage::sync_all_unlocked(&db)
+                            let result = if crate::settings::get_settings().session_auto_sync_enabled {
+                                crate::services::session_usage::sync_all_unlocked(&db)
+                            } else {
+                                crate::services::session_usage::SessionSyncResult::default()
+                            };
+                            // 仅在低频后台定时同步与启动回填结束后回收 SQLite 页缓存，
+                            // 不影响前台用量页高频自动刷新的热缓存。
+                            db.shrink_memory();
+                            result
                         });
                         match task.await {
                             Ok(result) if !result.errors.is_empty() => {
@@ -1692,6 +1711,7 @@ pub fn run() {
             // New MCP via config.json (SSOT)
             // Unified MCP management
             commands::get_mcp_servers,
+            commands::scan_unmanaged_mcp_servers,
             commands::get_unreadable_mcp_servers,
             commands::start_mcp_connectivity_checks,
             commands::cancel_mcp_connectivity_checks,

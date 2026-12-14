@@ -614,6 +614,7 @@ impl Database {
                 log::warn!("Periodic log database incremental vacuum failed: {e}");
             }
         }
+        self.shrink_memory();
 
         backup_result
     }
