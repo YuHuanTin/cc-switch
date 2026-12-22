@@ -112,6 +112,7 @@ import { ConfirmDialog } from "@/components/ConfirmDialog";
 import { OpenTerminalDialog } from "@/components/providers/OpenTerminalDialog";
 import { discardUnsavedChanges, hasUnsavedChanges } from "@/lib/unsavedChanges";
 import { RefreshAllQuotaButton } from "@/components/settings/auth/RefreshAllQuotaButton";
+import { AuthSectionsControl } from "@/components/settings/auth/AuthSectionsControl";
 import {
   checkToolUpdatesInBackground,
   useToolUpdatesAvailable,
@@ -143,6 +144,8 @@ import { invalidatePiProviderCaches, usePiCurrentState } from "@/lib/query/pi";
 import { refreshAdditiveLiveState } from "@/lib/query/additiveLiveState";
 import OpenClawHealthBanner from "@/components/openclaw/OpenClawHealthBanner";
 import { DEFAULT_VISIBLE_APPS, orderAppIds } from "@/config/appConfig";
+import { qoderEdition, qoderToolId } from "@/config/qoder";
+import { DesktopAppRestartHost } from "@/components/shell/DesktopAppRestartHost";
 import { EditProviderHost } from "@/components/providers/EditProviderHost";
 import { preloadOnIdle } from "@/lib/preloadOnIdle";
 import { useCreateEditProviderStore } from "@/components/providers/editProviderStore";
@@ -350,7 +353,9 @@ function App() {
   // 「启动时检查应用更新」（默认关）：打开了才在后台查一次，查到新版本侧栏「应用」上出现圆点
   const checkToolUpdatesOnStartup =
     settingsData?.checkToolUpdatesOnStartup ?? false;
-  const toolUpdatesAvailable = useToolUpdatesAvailable();
+  const toolUpdatesAvailable = useToolUpdatesAvailable(
+    qoderToolId(qoderEdition(settingsData, i18n.language)),
+  );
   const startupToolCheckDoneRef = useRef(false);
   useEffect(() => {
     if (!checkToolUpdatesOnStartup || startupToolCheckDoneRef.current) return;
@@ -487,7 +492,7 @@ function App() {
   };
 
   // Kimi「添加」只写进 config.toml、不改默认模型；「切换」走 switchProvider。
-  // Copilot CLI 的自带模型卡同理：「添加」只写进 providers.json，默认模型在 copilot 里用 /model 选
+  // Copilot CLI（providers.json）与 Qoder 的自带模型卡同理：「添加」仅写入 live 配置、不改默认模型
   const handleAddNativeProvider = async (
     provider: Provider,
     app: "kimi" | "copilot" | "qoder",
@@ -1919,9 +1924,18 @@ function App() {
                 </>
               }
               actions={
-                <span data-tour="auth-refresh" className="inline-flex">
-                  <RefreshAllQuotaButton />
-                </span>
+                <div className="inline-flex items-center gap-1.5">
+                  <AuthSectionsControl
+                    onHideSection={(target) => {
+                      setAuthScrollTarget((prev) =>
+                        prev === target ? null : prev,
+                      );
+                    }}
+                  />
+                  <span data-tour="auth-refresh" className="inline-flex">
+                    <RefreshAllQuotaButton />
+                  </span>
+                </div>
               }
             />
             <div
@@ -2181,6 +2195,7 @@ function App() {
       />
       <NewLayoutDialog />
       <WhatsNewNotice />
+      <DesktopAppRestartHost />
     </WindowControlsContext.Provider>
   );
 }

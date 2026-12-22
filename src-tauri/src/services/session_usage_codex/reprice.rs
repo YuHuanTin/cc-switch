@@ -53,12 +53,15 @@ pub(super) fn repair(
                 && codex_pricing::supports_tiers(&event.model)
         })
         .collect::<Vec<_>>();
-    for batch in events.chunks(CODEX_INSERT_BATCH_SIZE) {
-        for event in batch {
-            cache.entry(event.model.clone()).or_insert_with(|| {
-                find_model_pricing_for_db(db, &normalize_codex_model(&event.model))
-            });
+    {
+        let config_conn = crate::database::lock_conn!(db.conn);
+        for event in &events {
+            cache
+                .entry(event.model.clone())
+                .or_insert_with(|| find_codex_pricing(&config_conn, &event.model));
         }
+    }
+    for batch in events.chunks(CODEX_INSERT_BATCH_SIZE) {
         let conn = lock_logs_conn!(db.logs_conn);
         let tx = conn.unchecked_transaction()?;
         for event in batch {
@@ -78,7 +81,7 @@ pub(super) fn repair(
             };
             let model = &event.model;
             let usage = codex_usage(&event.delta, model);
-            let price = &cache[model];
+            let price = cache.entry(model.clone()).or_insert(None);
             let multiplier = codex_pricing::multiplier(model, event.fast);
             let costs = codex_costs(&usage, model, price, multiplier);
             let legacy = cost_columns("codex", &usage, price.as_ref(), Decimal::ONE);
@@ -89,7 +92,7 @@ pub(super) fn repair(
             tx.prepare_cached(
                 "UPDATE proxy_request_logs SET input_cost_usd=?1, output_cost_usd=?2,
                     cache_read_cost_usd=?3, cache_creation_cost_usd=?4,
-                    total_cost_usd=?5, cost_multiplier=?6
+                    total_cost_usd=?5, cost_multiplier=?6, pricing_tier=?17
                  WHERE request_id=?7 AND app_type='codex' AND data_source='codex_session'
                     AND model=?8 AND created_at=?9 AND input_tokens=?10 AND output_tokens=?11
                     AND cache_read_tokens=?12 AND cache_creation_tokens=?13
@@ -113,7 +116,8 @@ pub(super) fn repair(
                 usage.cache_creation_tokens,
                 INPUT_TOKEN_SEMANTICS_TOTAL,
                 legacy[4],
-                standard[4]
+                standard[4],
+                codex_pricing::pricing_tier("codex", model, event.fast, usage.input_tokens)
             ])?;
         }
         tx.commit()?;
