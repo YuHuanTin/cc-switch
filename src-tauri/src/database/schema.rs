@@ -509,20 +509,7 @@ impl Database {
         )
         .map_err(|e| AppError::Database(e.to_string()))?;
 
-        // 修复跑过未发布开发版 v24 的库：parser_state 随 v24 定稿，不单独 bump 版本
-        Self::add_column_if_missing(conn, "session_log_sync", "parser_state", "TEXT")?;
-
-        // 思考强度的两列不 bump 版本：每次打开库时幂等补列，已发布的库也走这里。
-        // 新增列都可空或有默认值，旧版应用打开补过列的库不受影响。
-        Self::add_column_if_missing(conn, "proxy_request_logs", "reasoning_effort", "TEXT")?;
-        // Codex 的 Fast / 长上下文加价标签，同样只补可空列
-        Self::add_column_if_missing(conn, "proxy_request_logs", "pricing_tier", "TEXT")?;
-        Self::add_column_if_missing(
-            conn,
-            "session_log_sync",
-            "reasoning_effort_synced",
-            "INTEGER NOT NULL DEFAULT 0",
-        )?;
+        Self::ensure_log_columns_on_conn(conn)?;
 
         conn.execute(
             "CREATE TABLE IF NOT EXISTS session_usage_dedup (
@@ -868,6 +855,33 @@ impl Database {
         }
     }
 
+    /// 幂等补齐日志表上不随版本号递增的新增列。
+    ///
+    /// 这些列必须每次打开日志库都检查：日志库一旦到过当前
+    /// `LOG_SCHEMA_VERSION`，`apply_log_schema_migrations_on_conn` 的版本循环
+    /// 就不会再执行，只在该循环里 `create_log_tables_on_conn` 时补列会让已存在的
+    /// 日志库永远缺列。
+    fn ensure_log_columns_on_conn(conn: &Connection) -> Result<(), AppError> {
+        if Self::table_exists(conn, "session_log_sync")? {
+            // 修复跑过未发布开发版 v24 的库：parser_state 随 v24 定稿，不单独 bump 版本
+            Self::add_column_if_missing(conn, "session_log_sync", "parser_state", "TEXT")?;
+            Self::add_column_if_missing(
+                conn,
+                "session_log_sync",
+                "reasoning_effort_synced",
+                "INTEGER NOT NULL DEFAULT 0",
+            )?;
+        }
+        if Self::table_exists(conn, "proxy_request_logs")? {
+            // 思考强度的两列不 bump 版本：每次打开库时幂等补列，已发布的库也走这里。
+            // 新增列都可空或有默认值，旧版应用打开补过列的库不受影响。
+            Self::add_column_if_missing(conn, "proxy_request_logs", "reasoning_effort", "TEXT")?;
+            // Codex 的 Fast / 长上下文加价标签，同样只补可空列
+            Self::add_column_if_missing(conn, "proxy_request_logs", "pricing_tier", "TEXT")?;
+        }
+        Ok(())
+    }
+
     /// 应用独立日志库迁移。
     ///
     /// 日志库不复用配置库版本号；新增日志表或字段时只在这里递增
@@ -907,6 +921,8 @@ impl Database {
                 version += 1;
                 Self::set_user_version(conn, version)?;
             }
+            // 已是当前版本的日志库也要幂等补齐新增列。
+            Self::ensure_log_columns_on_conn(conn)?;
             Ok(())
         })();
 
@@ -4620,6 +4636,38 @@ mod tests {
             |row| Ok((row.get(0)?, row.get(1)?, row.get(2)?)),
         )?;
         assert_eq!(row, (11, 123, None));
+        Ok(())
+    }
+
+    #[test]
+    fn log_migration_at_current_version_backfills_unversioned_columns() -> Result<(), AppError> {
+        let conn = Connection::open_in_memory()?;
+        conn.execute_batch(
+            "CREATE TABLE proxy_request_logs (request_id TEXT PRIMARY KEY);
+             CREATE TABLE session_log_sync (
+                file_path TEXT PRIMARY KEY, last_modified INTEGER NOT NULL,
+                last_line_offset INTEGER NOT NULL DEFAULT 0, last_synced_at INTEGER NOT NULL
+             );",
+        )?;
+        Database::set_user_version(&conn, LOG_SCHEMA_VERSION)?;
+
+        Database::apply_log_schema_migrations_on_conn(&conn)?;
+        // 再次打开日志库不应报错（幂等）
+        Database::apply_log_schema_migrations_on_conn(&conn)?;
+
+        assert_eq!(Database::get_user_version(&conn)?, LOG_SCHEMA_VERSION);
+        for column in ["reasoning_effort", "pricing_tier"] {
+            assert!(
+                Database::has_column(&conn, "proxy_request_logs", column)?,
+                "proxy_request_logs 缺少列 {column}"
+            );
+        }
+        for column in ["parser_state", "reasoning_effort_synced"] {
+            assert!(
+                Database::has_column(&conn, "session_log_sync", column)?,
+                "session_log_sync 缺少列 {column}"
+            );
+        }
         Ok(())
     }
 

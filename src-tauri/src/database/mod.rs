@@ -527,7 +527,7 @@ impl Database {
             ),
             (
                 "proxy_request_logs",
-                "request_id, provider_id, app_type, model, request_model, pricing_model, input_tokens, output_tokens, cache_read_tokens, cache_creation_tokens, input_token_semantics, input_cost_usd, output_cost_usd, cache_read_cost_usd, cache_creation_cost_usd, total_cost_usd, latency_ms, first_token_ms, duration_ms, status_code, error_message, session_id, provider_type, is_streaming, cost_multiplier, created_at, data_source",
+                "request_id, provider_id, app_type, model, request_model, pricing_model, reasoning_effort, pricing_tier, input_tokens, output_tokens, cache_read_tokens, cache_creation_tokens, input_token_semantics, input_cost_usd, output_cost_usd, cache_read_cost_usd, cache_creation_cost_usd, total_cost_usd, latency_ms, first_token_ms, duration_ms, status_code, error_message, session_id, provider_type, is_streaming, cost_multiplier, created_at, data_source",
             ),
             (
                 "stream_check_logs",
@@ -539,7 +539,7 @@ impl Database {
             ),
             (
                 "session_log_sync",
-                "file_path, last_modified, last_line_offset, last_synced_at, last_byte_offset, last_tail_fingerprint",
+                "file_path, last_modified, last_line_offset, last_synced_at, last_byte_offset, last_tail_fingerprint, parser_state, reasoning_effort_synced",
             ),
             (
                 "session_usage_dedup",
