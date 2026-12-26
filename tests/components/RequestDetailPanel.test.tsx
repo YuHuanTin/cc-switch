@@ -56,6 +56,26 @@ const renderWith = (request: RequestLog) => {
 };
 
 describe("RequestDetailPanel", () => {
+  it("shows the stream error without presenting absent usage as free", () => {
+    renderWith(
+      log({
+        appType: "agy",
+        requestId: "agy:s:1",
+        statusCode: 429,
+        errorMessage: "HTTP 200 / SSE 429",
+        inputTokens: 0,
+        freshInputTokens: 0,
+        outputTokens: 0,
+        cacheReadTokens: 0,
+        cacheCreationTokens: 0,
+        totalCostUsd: "0",
+      }),
+    );
+    expect(screen.getByText("HTTP 200 / SSE 429")).toBeInTheDocument();
+    expect(screen.getAllByText("common.unknown")).toHaveLength(2);
+    expect(screen.queryByText("usage.freshInput")).not.toBeInTheDocument();
+  });
+
   it("copies the full request ID even when the row truncates it", async () => {
     const longId =
       "resp_0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef";
@@ -99,6 +119,25 @@ describe("RequestDetailPanel", () => {
       "usage.longContextRate",
     );
     expect(value("usage.costMultiplier")).toHaveTextContent("×1.5");
+  });
+
+  it("shows Ultrafast with the rate it was priced at", () => {
+    renderWith(
+      log({
+        appType: "codex",
+        costMultiplier: "2.4",
+        pricingTier: "ultrafast_x3,long_context",
+      }),
+    );
+
+    const value = (label: string) => screen.getByText(label).nextElementSibling;
+    expect(value("usage.ultrafastMode")).toHaveTextContent("×3");
+    expect(value("usage.costMultiplier")).toHaveTextContent(/^×0\.8$/);
+    expect(value("usage.longContext")).toBeInTheDocument();
+    expect(screen.queryByText("usage.fastMode")).toBeNull();
+    expect(
+      screen.getByRole("img", { name: "usage.ultrafastMode" }),
+    ).toBeInTheDocument();
   });
 
   it("shows Fast alone without a multiplier row when the provider adds none", () => {

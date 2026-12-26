@@ -85,7 +85,7 @@ pub(crate) struct SyncCursor {
     /// 游标边界前尾部字节的指纹（仅 Claude 路径写入），用于识别文件被
     /// 外部重写；NULL 表示无指纹可校验。
     pub last_tail_fingerprint: Option<i64>,
-    /// Parser context or generation at the byte offset (DSH's unfinished steps,
+    /// Parser context or generation at the byte offset (DSH's unfinished steps and effort,
     /// Kimi's usage-parser generation, Pi's reasoning checkpoint). Committed with the cursor.
     pub parser_state: Option<String>,
     pub last_synced_at: i64,
@@ -2329,7 +2329,7 @@ mod tests {
         let before = db.get_request_detail("session:kept")?.unwrap();
         let cursor = load_sync_cursors(&db)?[file.to_string_lossy().as_ref()].clone();
         {
-            let conn = lock_conn!(db.conn);
+            let conn = lock_logs_conn!(db.logs_conn);
             conn.execute_batch("UPDATE proxy_request_logs SET reasoning_effort = NULL;
                 DELETE FROM proxy_request_logs WHERE request_id = 'session:pruned';
                 UPDATE proxy_request_logs SET reasoning_effort = 'low' WHERE request_id = 'session:known';

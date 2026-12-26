@@ -947,7 +947,7 @@ mod tests {
             )
         };
         let efforts = |db: &Database| -> Vec<Option<String>> {
-            let conn = db.conn.lock().unwrap();
+            let conn = db.logs_conn.lock().unwrap();
             let mut stmt = conn
                 .prepare("SELECT reasoning_effort FROM proxy_request_logs ORDER BY created_at")
                 .unwrap();
@@ -976,7 +976,8 @@ mod tests {
             "{line}"
         )
         .unwrap();
-        lock_conn!(db.conn).execute("UPDATE session_log_sync SET last_modified = 0", [])?;
+        lock_logs_conn!(db.logs_conn)
+            .execute("UPDATE session_log_sync SET last_modified = 0", [])?;
         assert_eq!(sync(&db)?.imported, 1);
         assert_eq!(
             efforts(&db),
@@ -984,7 +985,7 @@ mod tests {
         );
 
         // 重扫既有行（重置游标）：缺失的强度保持缺失，费用不被当前价格重写。
-        lock_conn!(db.conn).execute_batch(
+        lock_logs_conn!(db.logs_conn).execute_batch(
             "UPDATE proxy_request_logs SET reasoning_effort = NULL, total_cost_usd = '0.42';
              DELETE FROM session_log_sync;",
         )?;

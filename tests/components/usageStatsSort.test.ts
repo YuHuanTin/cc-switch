@@ -73,12 +73,12 @@ describe("sortStatsRows", () => {
       row({
         name: "slow",
         speedOutputTokens: 1_000,
-        speedGenerationMs: 100_000,
+        speedDurationMs: 100_000,
       }),
       row({
         name: "fast",
         speedOutputTokens: 1_000,
-        speedGenerationMs: 10_000,
+        speedDurationMs: 10_000,
       }),
       // 只有会话日志的估算速度：按估算值参与排序
       row({

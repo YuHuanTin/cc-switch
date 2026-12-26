@@ -11,7 +11,8 @@ use crate::error::AppError;
 use crate::proxy::usage::calculator::{CostCalculator, ModelPricing};
 use crate::proxy::usage::parser::TokenUsage;
 use crate::services::session_usage::{
-    estimated_latency_ms, metadata_modified_nanos, update_sync_state_on_conn, SessionSyncResult,
+    estimated_first_token_ms, estimated_latency_ms, metadata_modified_nanos,
+    update_sync_state_on_conn, SessionSyncResult,
 };
 use crate::services::sql_helpers::INPUT_TOKEN_SEMANTICS_FRESH;
 use crate::services::usage_stats::find_model_pricing_for_db;
@@ -157,6 +158,7 @@ struct PiUsageRecord {
     cache_write_tokens: u32,
     costs: PiCosts,
     latency_ms: i64,
+    first_token_ms: Option<i64>,
     status_code: i64,
     error_message: Option<String>,
     created_at: i64,
@@ -1235,6 +1237,12 @@ fn parse_usage_record(
         0
     };
 
+    // Oh My Pi reports `ttft` as fractional milliseconds from request start.
+    let first_token_ms = carrier
+        .and_then(|value| value.get("ttft"))
+        .and_then(Value::as_f64)
+        .and_then(|ms| estimated_first_token_ms(0, ms.round() as i64, latency_ms));
+
     Some(PiUsageRecord {
         request_id: identity.request_id,
         semantic_id: identity.semantic_id,
@@ -1252,6 +1260,7 @@ fn parse_usage_record(
         cache_write_tokens,
         costs,
         latency_ms,
+        first_token_ms,
         status_code,
         error_message,
         created_at,
@@ -1645,7 +1654,7 @@ fn insert_pi_record(
                 cache_write_cost.to_string(),
                 total_cost.to_string(),
                 record.latency_ms,
-                Option::<i64>::None,
+                record.first_token_ms,
                 record.status_code,
                 record.error_message,
                 record.session_id,
@@ -1828,7 +1837,7 @@ mod tests {
         assert_reasoning_effort(&db, &branch, Some("high"))?;
         assert_reasoning_effort(&db, &disabled, Some("off"))?;
         assert_reasoning_effort(&db, &unknown, None)?;
-        let serialized: String = lock_conn!(db.conn).query_row(
+        let serialized: String = lock_logs_conn!(db.logs_conn).query_row(
             "SELECT parser_state FROM session_log_sync WHERE file_path = ?1",
             [path.to_string_lossy().as_ref()],
             |row| row.get(0),
@@ -1884,7 +1893,7 @@ mod tests {
         assert_reasoning_effort(&db, &last, Some("low"))?;
 
         let read_cache = || -> Result<String, AppError> {
-            Ok(lock_conn!(db.conn).query_row(
+            Ok(lock_logs_conn!(db.logs_conn).query_row(
                 "SELECT parser_state FROM session_log_sync WHERE file_path = ?1",
                 [path.to_string_lossy().as_ref()],
                 |row| row.get(0),
@@ -1909,7 +1918,7 @@ mod tests {
         assert_reasoning_effort(&db, &continued, Some("low"))?;
 
         // Replaying only context must not backfill or modify old detail rows.
-        lock_conn!(db.conn).execute(
+        lock_logs_conn!(db.logs_conn).execute(
             "UPDATE proxy_request_logs SET reasoning_effort = NULL, total_cost_usd = '0.42'",
             [],
         )?;
@@ -1932,7 +1941,7 @@ mod tests {
         assert_reasoning_effort(&db, &unknown, None)?;
         assert_reasoning_effort(&db, &missing, None)?;
         assert_reasoning_effort(&db, &another, Some("low"))?;
-        let unchanged: i64 = lock_conn!(db.conn).query_row(
+        let unchanged: i64 = lock_logs_conn!(db.logs_conn).query_row(
             "SELECT COUNT(*) FROM proxy_request_logs
              WHERE reasoning_effort IS NULL AND total_cost_usd = '0.42'",
             [],
@@ -1952,7 +1961,7 @@ mod tests {
         assert!(appended.errors.is_empty(), "{:?}", appended.errors);
         assert_eq!((appended.imported, appended.skipped), (1, 0));
         assert_reasoning_effort(&db, &after_prune, Some("high"))?;
-        let count: i64 = lock_conn!(db.conn).query_row(
+        let count: i64 = lock_logs_conn!(db.logs_conn).query_row(
             "SELECT COUNT(*) FROM proxy_request_logs",
             [],
             |row| row.get(0),
@@ -1990,7 +1999,7 @@ mod tests {
         for index in 0..MAX_REASONING_CACHE_ENTRIES * 4 {
             legacy_levels.insert(format!("old-{index}"), Value::from("low"));
         }
-        lock_conn!(db.conn).execute(
+        lock_logs_conn!(db.logs_conn).execute(
             "UPDATE session_log_sync SET parser_state = ?1",
             [serde_json::json!({
                 "levels_by_entry": legacy_levels, "legacy_level": "high"
@@ -2009,7 +2018,7 @@ mod tests {
         assert_eq!((appended.imported, appended.skipped), (2, 0));
         assert_reasoning_effort(&db, &branch, Some("high"))?;
         assert_reasoning_effort(&db, &unknown, None)?;
-        let serialized: String = lock_conn!(db.conn).query_row(
+        let serialized: String = lock_logs_conn!(db.logs_conn).query_row(
             "SELECT parser_state FROM session_log_sync",
             [],
             |row| row.get(0),
@@ -2095,7 +2104,7 @@ mod tests {
             1
         );
         {
-            let conn = lock_conn!(db.conn);
+            let conn = lock_logs_conn!(db.logs_conn);
             conn.execute("UPDATE proxy_request_logs SET reasoning_effort = NULL", [])?;
             conn.execute("UPDATE session_log_sync SET parser_state = NULL", [])?;
         }
@@ -2116,12 +2125,13 @@ mod tests {
 
         // A metadata rescan must not recreate already rolled-up usage.
         assert_eq!(db.rollup_and_prune(30)?, 1);
-        lock_conn!(db.conn).execute("UPDATE session_log_sync SET parser_state = NULL", [])?;
+        lock_logs_conn!(db.logs_conn)
+            .execute("UPDATE session_log_sync SET parser_state = NULL", [])?;
         assert_eq!(
             sync_pi_files(&db, &PI, std::slice::from_ref(&path)).imported,
             0
         );
-        let conn = lock_conn!(db.conn);
+        let conn = lock_logs_conn!(db.logs_conn);
         let totals: (i64, i64) = conn.query_row(
             "SELECT (SELECT COUNT(*) FROM proxy_request_logs), (SELECT SUM(request_count) FROM usage_daily_rollups)",
             [], |row| Ok((row.get(0)?, row.get(1)?)),
@@ -2172,7 +2182,7 @@ mod tests {
         // was cleaned up afterwards. The projection that the child's own rows
         // already account for must stay out of the upgrade backfill.
         {
-            let conn = lock_conn!(db.conn);
+            let conn = lock_logs_conn!(db.logs_conn);
             conn.execute("UPDATE proxy_request_logs SET reasoning_effort = NULL", [])?;
             conn.execute("UPDATE session_log_sync SET parser_state = NULL", [])?;
         }
@@ -2602,7 +2612,7 @@ mod tests {
             1
         );
         {
-            let conn = lock_conn!(db.conn);
+            let conn = lock_logs_conn!(db.logs_conn);
             conn.execute("UPDATE proxy_request_logs SET reasoning_effort = NULL", [])?;
             conn.execute("UPDATE session_log_sync SET parser_state = NULL", [])?;
         }

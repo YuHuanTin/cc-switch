@@ -2087,6 +2087,9 @@ impl Database {
                 "1.00",
                 "12.50",
             ),
+            // Claude Opus 5.6（2026-12-21 发布；与 Opus 5.5 同价，缓存读同为 0.05x；
+            // fast mode $8/$40 不入表）
+            ("claude-opus-5-6", "Claude Opus 5.6", "4", "20", "0.20", "5"),
             // Claude Opus 5.5（2026-09-23 发布；缓存读为 0.05x = $0.20，非常规 0.1x 的
             // $0.40，也非 Opus 5 的 $0.50；fast mode $8/$40 不入表）
             ("claude-opus-5-5", "Claude Opus 5.5", "4", "20", "0.20", "5"),
@@ -2100,6 +2103,15 @@ impl Database {
                 "25",
                 "0.50",
                 "6.25",
+            ),
+            // Claude Sonnet 5.6（2026-12-21 发布；与 Sonnet 5.5 同价，缓存读同为 0.05x）
+            (
+                "claude-sonnet-5-6",
+                "Claude Sonnet 5.6",
+                "2",
+                "10",
+                "0.10",
+                "2.50",
             ),
             // Claude Sonnet 5.5（2026-09-28 发布；同 Sonnet 5 价，但缓存读为
             // 0.05x = $0.10，非 Sonnet 5 的 $0.20）
@@ -2998,6 +3010,27 @@ impl Database {
                 "0.20",
                 "4.00",
             ),
+            // Kimi K3.2 Flash（2026-12-22 发布）。输入 / 输出 / 缓存读来自官方快速上手页
+            // https://platform.kimi.ai/docs/guide/kimi-k3-2-flash-quickstart.md（2026-12-24）。
+            // ⚠️ 缓存写入 0.30 暂取 OpenCode Go 的标价（等于输入价，与 K3 / K3.1 Pro 的 5 分钟档规律一致），
+            // 官方价页的数值当时没读到；读到后若不同，走 seed + repair 改。
+            (
+                "kimi-k3.2-flash",
+                "Kimi K3.2 Flash",
+                "0.30",
+                "1.20",
+                "0.006",
+                "0.30",
+            ),
+            // Kimi Code 套餐里的裸名（无 kimi- 前缀），同标准 list 价
+            (
+                "k3.2-flash",
+                "Kimi K3.2 Flash",
+                "0.30",
+                "1.20",
+                "0.006",
+                "0.30",
+            ),
             // 腾讯混元 (Tencent Hunyuan)（官方 CNY 1/4/0.25 按 1 USD ≈ 7.14 折算；Hy3 阶梯计价取最低档）
             ("hunyuan-hy3", "Hunyuan Hy3", "0.14", "0.56", "0.035", "0"),
             ("hy3", "Hunyuan Hy3", "0.14", "0.56", "0.035", "0"),
@@ -3346,6 +3379,40 @@ impl Database {
             ("grok-3", "Grok 3", "3", "15", "0.75", "0"),
             ("grok-3-mini", "Grok 3 Mini", "0.25", "0.50", "0.075", "0"),
             // Mistral 系列
+            // 2026-12-21 核对官方价页（docs.mistral.ai/inference/pricing）。官方模型页给每款
+            // 列了两个 ID，Mistral 不走前缀匹配，须各占一行
+            (
+                "mistral-5-flash",
+                "Mistral 5 Flash",
+                "0.21",
+                "0.60",
+                "0.025",
+                "0",
+            ),
+            (
+                "mistral-5-0-flash",
+                "Mistral 5 Flash",
+                "0.21",
+                "0.60",
+                "0.025",
+                "0",
+            ),
+            (
+                "mistral-5-nano",
+                "Mistral 5 Nano",
+                "0.105",
+                "0.30",
+                "0.0125",
+                "0",
+            ),
+            (
+                "mistral-5-0-nano",
+                "Mistral 5 Nano",
+                "0.105",
+                "0.30",
+                "0.0125",
+                "0",
+            ),
             (
                 "mistral-medium-3.5",
                 "Mistral Medium 3.5",

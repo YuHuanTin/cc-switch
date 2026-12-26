@@ -143,14 +143,14 @@ describe("ProviderStatsTable", () => {
           providerName: "DeepSeek",
           requestCount: 2,
           speedOutputTokens: 9_200,
-          speedGenerationMs: 100_000,
+          speedDurationMs: 100_000,
         }),
         stat({
           providerId: "c",
           providerName: "anyrouter",
           requestCount: 9,
           speedOutputTokens: 1_000,
-          speedGenerationMs: 100_000,
+          speedDurationMs: 100_000,
         }),
       ],
     });

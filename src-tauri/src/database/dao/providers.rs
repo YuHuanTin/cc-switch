@@ -623,7 +623,10 @@ impl Database {
             "UPDATE provider_health SET provider_id = ?1 WHERE provider_id = ?2 AND app_type = ?3",
             params![provider.id, original_id, app_type],
         ) {
-            log::warn!("更新供应商 {original_id} -> {} 的健康状态失败: {e}", provider.id);
+            log::warn!(
+                "更新供应商 {original_id} -> {} 的健康状态失败: {e}",
+                provider.id
+            );
         }
         Ok(())
     }

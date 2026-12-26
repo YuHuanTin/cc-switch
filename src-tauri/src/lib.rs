@@ -45,6 +45,8 @@ mod linux_rpm_update;
 mod linux_window_geometry;
 pub mod live;
 #[cfg(target_os = "macos")]
+mod macos_tray_menu;
+#[cfg(target_os = "macos")]
 mod macos_tray_window;
 mod mcode_config;
 mod mcp;
@@ -103,7 +105,7 @@ pub use services::{
         reapply_current_codex_official_live, reapply_current_codex_third_party_live, EditorSave,
     },
     skill::{migrate_skills_to_ssot, ImportSkillSelection},
-    ConfigService, McpService, PromptService, ProviderService, SkillService,
+    McpService, PromptService, ProviderService, SkillService,
 };
 pub use settings::{update_settings, AppSettings, WorkBuddyEdition};
 pub use store::AppState;
@@ -542,8 +544,8 @@ pub fn run() {
         });
     }
 
-    let window_state = tauri_plugin_window_state::Builder::default()
-        .with_state_flags(window_state_flags());
+    let window_state =
+        tauri_plugin_window_state::Builder::default().with_state_flags(window_state_flags());
     #[cfg(target_os = "linux")]
     let window_state = window_state.skip_initial_state("main");
 
@@ -1305,6 +1307,8 @@ pub fn run() {
             }
 
             let _tray = tray_builder.build(app)?;
+            #[cfg(target_os = "macos")]
+            macos_tray_menu::install(&_tray);
             #[cfg(target_os = "windows")]
             tray_compat::install(app.handle());
             crate::services::auto_sync::start_worker::<
@@ -1629,7 +1633,6 @@ pub fn run() {
                 }
             }
 
-
             Ok(())
         })
         .invoke_handler(tauri::generate_handler![
@@ -1648,6 +1651,7 @@ pub fn run() {
             commands::get_claude_desktop_status,
             commands::get_agy_desktop_status,
             commands::get_dsh_desktop_status,
+            commands::get_opencode_desktop_status,
             commands::get_agy_admin_gateway_path,
             commands::get_claude_desktop_default_routes,
             commands::import_claude_desktop_providers_from_claude,
@@ -1821,6 +1825,8 @@ pub fn run() {
             commands::delete_skill_backup,
             commands::install_skill_unified,
             commands::uninstall_skill_unified,
+            commands::get_missing_skills,
+            commands::remove_missing_skills,
             commands::restore_skill_backup,
             commands::toggle_skill_app,
             commands::scan_unmanaged_skills,
@@ -1869,6 +1875,7 @@ pub fn run() {
             commands::set_pricing_model_source,
             commands::get_proxy_stack,
             commands::set_proxy_stack_member,
+            commands::set_proxy_stack_role_bindings,
             commands::adopt_codex_stack_catalog,
             commands::restart_codex_app_server_daemon,
             commands::acknowledge_codex_stale_clients,

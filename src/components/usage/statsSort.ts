@@ -96,7 +96,7 @@ export function getStatsSortValue(
       return (
         getAggregateTokensPerSecond(
           stat.speedOutputTokens,
-          stat.speedGenerationMs,
+          stat.speedDurationMs,
         ) ??
         getAggregateTokensPerSecond(
           stat.estSpeedOutputTokens,

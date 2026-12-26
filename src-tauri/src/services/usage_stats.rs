@@ -372,7 +372,7 @@ pub struct RequestLogDetail {
     pub request_model: Option<String>,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub reasoning_effort: Option<String>,
-    /// Codex 加价档位：`fast` / `long_context`，逗号分隔；DeepSeek 峰谷：`peak` / `off_peak`
+    /// Codex 加价档位：`fast` / `ultrafast_x3` / `ultrafast_x6` / `long_context`，逗号分隔；DeepSeek 峰谷：`peak` / `off_peak`
     #[serde(skip_serializing_if = "Option::is_none")]
     pub pricing_tier: Option<String>,
     pub cost_multiplier: String,
@@ -416,39 +416,41 @@ pub struct RequestLogDetail {
 ///
 /// 不需要 provider_name 时（如 backfill）SELECT `NULL AS provider_name` 占位即可。
 fn row_to_request_log_detail(row: &rusqlite::Row<'_>) -> rusqlite::Result<RequestLogDetail> {
-    Ok(with_legacy_pricing_tier(RequestLogDetail {
-        request_id: row.get(0)?,
-        provider_id: row.get(1)?,
-        provider_name: row.get(2)?,
-        app_type: row.get(3)?,
-        model: row.get(4)?,
-        request_model: row.get(5)?,
-        cost_multiplier: row
-            .get::<_, Option<String>>(6)?
-            .unwrap_or_else(|| "1".to_string()),
-        input_tokens: row.get::<_, i64>(7)? as u32,
-        output_tokens: row.get::<_, i64>(8)? as u32,
-        cache_read_tokens: row.get::<_, i64>(9)? as u32,
-        cache_creation_tokens: row.get::<_, i64>(10)? as u32,
-        input_cost_usd: row.get(11)?,
-        output_cost_usd: row.get(12)?,
-        cache_read_cost_usd: row.get(13)?,
-        cache_creation_cost_usd: row.get(14)?,
-        total_cost_usd: row.get(15)?,
-        is_streaming: row.get::<_, i64>(16)? != 0,
-        latency_ms: row.get::<_, i64>(17)? as u64,
-        first_token_ms: row.get::<_, Option<i64>>(18)?.map(|v| v as u64),
-        duration_ms: row.get::<_, Option<i64>>(19)?.map(|v| v as u64),
-        status_code: row.get::<_, i64>(20)? as u16,
-        error_message: row.get(21)?,
-        created_at: row.get(22)?,
-        data_source: row.get(23)?,
-        pricing_model: row.get(24)?,
-        input_token_semantics: row.get::<_, i64>(25)?,
-        fresh_input_tokens: row.get::<_, i64>(26)? as u32,
-        reasoning_effort: row.get(27)?,
-        pricing_tier: row.get(28)?,
-    }))
+    Ok(with_agy_model_effort(with_legacy_pricing_tier(
+        RequestLogDetail {
+            request_id: row.get(0)?,
+            provider_id: row.get(1)?,
+            provider_name: row.get(2)?,
+            app_type: row.get(3)?,
+            model: row.get(4)?,
+            request_model: row.get(5)?,
+            cost_multiplier: row
+                .get::<_, Option<String>>(6)?
+                .unwrap_or_else(|| "1".to_string()),
+            input_tokens: row.get::<_, i64>(7)? as u32,
+            output_tokens: row.get::<_, i64>(8)? as u32,
+            cache_read_tokens: row.get::<_, i64>(9)? as u32,
+            cache_creation_tokens: row.get::<_, i64>(10)? as u32,
+            input_cost_usd: row.get(11)?,
+            output_cost_usd: row.get(12)?,
+            cache_read_cost_usd: row.get(13)?,
+            cache_creation_cost_usd: row.get(14)?,
+            total_cost_usd: row.get(15)?,
+            is_streaming: row.get::<_, i64>(16)? != 0,
+            latency_ms: row.get::<_, i64>(17)? as u64,
+            first_token_ms: row.get::<_, Option<i64>>(18)?.map(|v| v as u64),
+            duration_ms: row.get::<_, Option<i64>>(19)?.map(|v| v as u64),
+            status_code: row.get::<_, i64>(20)? as u16,
+            error_message: row.get(21)?,
+            created_at: row.get(22)?,
+            data_source: row.get(23)?,
+            pricing_model: row.get(24)?,
+            input_token_semantics: row.get::<_, i64>(25)?,
+            fresh_input_tokens: row.get::<_, i64>(26)? as u32,
+            reasoning_effort: row.get(27)?,
+            pricing_tier: row.get(28)?,
+        },
+    )))
 }
 
 /// 重算费用时的 SELECT 列：同 [`row_to_request_log_detail`] 的顺序，不联查供应商。
@@ -467,17 +469,53 @@ fn backfill_columns(fresh_input: &str) -> String {
 /// 只来自 Fast（×2），长上下文只看模型和含缓存的输入量。路由的旧行分不清 Fast
 /// 和供应商倍率，也不能确定写入时已按长上下文计价，不推断。
 fn with_legacy_pricing_tier(mut detail: RequestLogDetail) -> RequestLogDetail {
+    use crate::proxy::usage::codex_pricing::SpeedTier;
+
     if detail.pricing_tier.is_none() && detail.data_source.as_deref() == Some("codex_session") {
-        let fast = detail.cost_multiplier.parse::<f64>().ok() == Some(2.0);
+        let speed = if detail.cost_multiplier.parse::<f64>().ok() == Some(2.0) {
+            SpeedTier::Fast
+        } else {
+            SpeedTier::Standard
+        };
         detail.pricing_tier = crate::proxy::usage::codex_pricing::pricing_tier(
             &detail.app_type,
             &detail.model,
-            fast,
+            speed,
+            detail.created_at,
             detail.input_tokens,
         )
         .map(str::to_string);
     }
     detail
+}
+
+/// agy 不单独记思考强度，档位写在模型名里；没有记录时从名字里补出来，历史行也能显示。
+fn with_agy_model_effort(mut detail: RequestLogDetail) -> RequestLogDetail {
+    if detail.reasoning_effort.is_none() && detail.app_type == "agy" {
+        detail.reasoning_effort =
+            agy_model_effort(&detail.model, detail.request_model.as_deref()).map(str::to_string);
+    }
+    detail
+}
+
+/// `@档位` 是 CC Switch 发布的变体标记，只留在 `request_model` 里，任何模型都认。`-档位` 是 agy
+/// 自己的写法（`gemini-4-neon-high`），只认这几个系列：`devstral-medium` 这类是型号名本身。
+fn agy_model_effort(model: &str, request_model: Option<&str>) -> Option<&'static str> {
+    if let Some((_, level)) = request_model.and_then(crate::live::project::agy::split_effort_marker)
+    {
+        return Some(level);
+    }
+    let name = model.rsplit('/').next().unwrap_or(model);
+    if !["gemini-", "claude-", "gpt-"]
+        .iter()
+        .any(|family| name.starts_with(family))
+    {
+        return None;
+    }
+    REASONING_EFFORT_SUFFIXES
+        .iter()
+        .find(|suffix| name.ends_with(**suffix))
+        .map(|suffix| &suffix[1..])
 }
 
 /// SQL fragment: resolve provider_name with fallback for session-based entries.
@@ -502,6 +540,7 @@ fn provider_name_coalesce(log_alias: &str, provider_alias: &str) -> String {
          WHEN '_qoder_session' THEN 'Qoder CLI (Session)' \
          WHEN '_qoder_cn_session' THEN 'Qoder CLI CN (Session)' \
          WHEN '_mcode_session' THEN 'MiniMax Code (Session)' \
+         WHEN '_mcode_advisor' THEN 'MiniMax Code (Advisor)' \
          WHEN '_pi_session' THEN 'Pi (Session)' \
          WHEN '_zcode_session' THEN 'ZCode (Session)' \
          WHEN '_omp_session' THEN 'Oh My Pi (Session)' \
@@ -2673,8 +2712,9 @@ impl Database {
     }
 
     fn store_log_costs(log_conn: &Connection, log: &RequestLogDetail) -> Result<(), AppError> {
-        log_conn.execute(
-            "UPDATE proxy_request_logs
+        log_conn
+            .execute(
+                "UPDATE proxy_request_logs
              SET input_cost_usd = ?1,
                  output_cost_usd = ?2,
                  cache_read_cost_usd = ?3,
@@ -2682,17 +2722,17 @@ impl Database {
                  total_cost_usd = ?5,
                  pricing_tier = ?6
              WHERE request_id = ?7",
-            params![
-                log.input_cost_usd,
-                log.output_cost_usd,
-                log.cache_read_cost_usd,
-                log.cache_creation_cost_usd,
-                log.total_cost_usd,
-                log.pricing_tier,
-                log.request_id
-            ],
-        )
-        .map_err(|e| AppError::Database(format!("更新请求成本失败: {e}")))?;
+                params![
+                    log.input_cost_usd,
+                    log.output_cost_usd,
+                    log.cache_read_cost_usd,
+                    log.cache_creation_cost_usd,
+                    log.total_cost_usd,
+                    log.pricing_tier,
+                    log.request_id
+                ],
+            )
+            .map_err(|e| AppError::Database(format!("更新请求成本失败: {e}")))?;
         Ok(())
     }
 

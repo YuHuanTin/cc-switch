@@ -1353,15 +1353,13 @@ export const providerPresets: ProviderPreset[] = [
     websiteUrl: "https://opencode.ai/go",
     apiKeyUrl: "https://opencode.ai/go",
     partnerPromotionKey: "opencode_go",
-    // Go 网关 /v1/messages 只认 x-api-key（Bearer 被静默忽略），
-    // 必须用 ANTHROPIC_API_KEY，不能换回 ANTHROPIC_AUTH_TOKEN。
-    // 直连 Anthropic 端点可用除 grok-4.5 外的全部 Go 模型；
-    // Chat 组模型（DeepSeek/GLM/Kimi 等）依赖网关服务端格式转换（未见文档承诺）。
-    apiKeyField: "ANTHROPIC_API_KEY",
+    // 官方文档 https://opencode.ai/docs/console/harnesses/claude-code 要求用
+    // ANTHROPIC_AUTH_TOKEN；不收 Anthropic 格式的模型由网关转换。
+    // 旧入口 /zen/go 只认 x-api-key，地址和 Key 变量要一起换。
     settingsConfig: {
       env: {
-        ANTHROPIC_BASE_URL: "https://opencode.ai/zen/go",
-        ANTHROPIC_API_KEY: "",
+        ANTHROPIC_BASE_URL: "https://opencode.ai/inference/go/anthropic",
+        ANTHROPIC_AUTH_TOKEN: "",
         ANTHROPIC_MODEL: "deepseek-v4.1-flash[1m]",
         ANTHROPIC_DEFAULT_HAIKU_MODEL: "deepseek-v4.1-flash[1m]",
         ANTHROPIC_DEFAULT_SONNET_MODEL: "deepseek-v4.1-flash[1m]",
@@ -1369,24 +1367,22 @@ export const providerPresets: ProviderPreset[] = [
       },
     },
     category: "third_party",
-    endpointCandidates: ["https://opencode.ai/zen/go"],
+    endpointCandidates: ["https://opencode.ai/inference/go/anthropic"],
     icon: "opencode",
     iconColor: "#211E1E",
   },
   {
     // Zen 按量网关：Claude 模型原生走 /v1/messages，直连不需要路由。
-    // 和 Go 一样只认 x-api-key（Bearer 报 Missing API key）。
     // 免费模型只能在 OpenCode 里用（外部调用 403 FreeTierError），默认不用。
     name: "OpenCode Zen",
     family: "opencode",
     planKey: "payg",
     websiteUrl: "https://opencode.ai/zen",
     apiKeyUrl: "https://opencode.ai/auth",
-    apiKeyField: "ANTHROPIC_API_KEY",
     settingsConfig: {
       env: {
-        ANTHROPIC_BASE_URL: "https://opencode.ai/zen",
-        ANTHROPIC_API_KEY: "",
+        ANTHROPIC_BASE_URL: "https://opencode.ai/inference/anthropic",
+        ANTHROPIC_AUTH_TOKEN: "",
         ANTHROPIC_MODEL: "claude-sonnet-5-5",
         ANTHROPIC_DEFAULT_HAIKU_MODEL: "claude-haiku-5-5",
         ANTHROPIC_DEFAULT_SONNET_MODEL: "claude-sonnet-5-5",
@@ -1394,7 +1390,7 @@ export const providerPresets: ProviderPreset[] = [
       },
     },
     category: "aggregator",
-    endpointCandidates: ["https://opencode.ai/zen"],
+    endpointCandidates: ["https://opencode.ai/inference/anthropic"],
     icon: "opencode",
     iconColor: "#211E1E",
   },
@@ -1422,9 +1418,10 @@ export const providerPresets: ProviderPreset[] = [
     },
     category: "cn_official",
     endpointCandidates: ["https://api.lkeap.cloud.tencent.com/plan/anthropic"],
-    // /plan/v3/models 真 Key 实测可用（2026-08-31，返回套餐内 19 个模型含
-    // 别名）；企业/国际端点无 /models（404），故仅此预设覆写
-    modelsUrl: "https://api.lkeap.cloud.tencent.com/plan/v3/models",
+    // 腾讯云已下线 api.lkeap.cloud.tencent.com/plan/v3/models（返回 410001），
+    // 模型列表接口迁移至 tokenhub.tencentmaas.com/plan/v3/models；
+    // 企业/国际端点不覆写
+    modelsUrl: "https://tokenhub.tencentmaas.com/plan/v3/models",
     icon: "tencent",
     iconColor: "#0052D9",
   },
