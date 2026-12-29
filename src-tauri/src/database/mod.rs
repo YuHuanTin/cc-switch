@@ -69,7 +69,10 @@ use std::sync::{Arc, Mutex, MutexGuard};
 
 /// 当前 Schema 版本号
 /// 每次修改表结构时递增，并在 schema.rs 中添加相应的迁移逻辑
-pub(crate) const SCHEMA_VERSION: i32 = 31;
+pub(crate) const SCHEMA_VERSION: i32 = 32;
+
+// 默认 4 KiB 页大小下，每批最多回收 2 MiB。
+const VACUUM_BATCH_PAGES: u32 = 512;
 
 /// 独立日志数据库的版本号。
 ///
@@ -157,6 +160,7 @@ impl RecoverPoisoned for Option<crate::services::usage_stats::LogCountCache> {
 pub struct Database {
     pub(crate) conn: Arc<Mutex<Connection>>,
     pub(crate) read_cache: Arc<read_cache::ProxyReadCache>,
+    // 不看启用：只是按应用个数定数组长度
     pub(crate) route_revisions: Arc<[AtomicU64; AppType::ALL.len()]>,
     pub(crate) logs_conn: Arc<Mutex<Connection>>,
     /// 请求日志总数缓存，见 `services::usage_stats::LogCountCache`
@@ -274,8 +278,18 @@ impl Database {
 
     /// 初始化数据库连接并创建表
     ///
-    /// 数据库文件位于 `~/.cc-switch/cc-switch.db`
+    /// 数据库文件位于 `~/.cc-switch/cc-switch.db`。升级已有库前必须先备份成功，
+    /// 否则返回 [`AppError::PreMigrationBackup`]，库保持原样。
     pub fn init() -> Result<Self, AppError> {
+        Self::init_inner(true)
+    }
+
+    /// 同 [`Self::init`]，但升级前备份失败时只记日志、继续升级。只在用户明确选择后调用。
+    pub(crate) fn init_allowing_failed_backup() -> Result<Self, AppError> {
+        Self::init_inner(false)
+    }
+
+    fn init_inner(require_backup: bool) -> Result<Self, AppError> {
         let db_path = get_app_config_dir().join("cc-switch.db");
         let db_exists = db_path.exists();
         let logs_path = get_app_config_dir().join("cc-switch-logs.db");
@@ -339,6 +353,9 @@ impl Database {
             logs_conn: Arc::new(Mutex::new(logs_conn)),
         };
 
+        // Read the existing schema version and legacy log table status before any
+        // table creation or compatibility changes: the original file must remain
+        // recoverable if the mandatory pre-migration backup cannot be created.
         let config_version = {
             let conn = lock_conn!(db.conn);
             Self::get_user_version(&conn)?
@@ -348,23 +365,51 @@ impl Database {
             Self::has_legacy_log_tables(&conn)?
         };
 
+        // Reject a DB produced by a newer app before create_tables performs
+        // any DDL. The UI preflight is not a substitute for this guard.
         if config_version > SCHEMA_VERSION {
             return Err(AppError::Database(format!(
                 "数据库版本过新（{config_version}），当前应用仅支持 {SCHEMA_VERSION}，请升级应用后再尝试。"
             )));
         }
 
-        if has_legacy_logs {
-            log::info!(
-                "Creating pre-split database backup (v{config_version} → split log database)"
-            );
-            let backup_path = db
-                .backup_database_file()?
-                .ok_or_else(|| AppError::Database("拆分日志表前未能创建数据库备份".to_string()))?;
-            log::info!(
-                "Pre-split database backup created at {}",
-                backup_path.display()
-            );
+        // An existing SQLite file may contain legacy user data even when
+        // PRAGMA user_version is 0. Back it up before any schema writes;
+        // only genuinely new installs may skip this safety gate.
+        if db_exists && (config_version < SCHEMA_VERSION || has_legacy_logs) {
+            if has_legacy_logs {
+                log::info!(
+                    "Creating pre-split database backup (v{config_version} → split log database)"
+                );
+            } else {
+                log::info!(
+                    "Creating pre-migration database backup (v{config_version} → v{SCHEMA_VERSION})"
+                );
+            }
+            match db.backup_database_file() {
+                Ok(Some(backup_path)) => {
+                    log::info!(
+                        "Pre-migration database backup created at {}",
+                        backup_path.display()
+                    );
+                }
+                Ok(None) if has_legacy_logs => {
+                    let msg = "拆分日志表前未能创建数据库备份";
+                    if require_backup {
+                        return Err(AppError::PreMigrationBackup(msg.to_string()));
+                    }
+                    log::warn!("{msg}，按用户选择继续升级");
+                }
+                Ok(None) => {}
+                Err(e) => {
+                    if require_backup {
+                        return Err(AppError::PreMigrationBackup(e.to_string()));
+                    }
+                    log::warn!(
+                        "Pre-migration backup failed, continuing at the user's request: {e}"
+                    );
+                }
+            }
         }
 
         if has_legacy_logs {
@@ -397,12 +442,6 @@ impl Database {
             db.migrate_legacy_log_tables(&db_path)?;
         }
         db.refresh_provider_catalog_cache()?;
-
-        {
-            let conn = lock_conn!(db.conn);
-            register_db_change_hook(&conn, db.read_cache.clone());
-        }
-
         if let Err(e) = db.ensure_incremental_auto_vacuum() {
             log::warn!("Failed to ensure incremental auto-vacuum: {e}");
         }
@@ -574,7 +613,7 @@ impl Database {
         }
 
         let integrity: String = logs_conn
-            .query_row("PRAGMA integrity_check", [], |row| row.get(0))
+            .query_row("PRAGMA main.integrity_check", [], |row| row.get(0))
             .map_err(|e| AppError::Database(format!("校验日志数据库失败: {e}")))?;
         if integrity != "ok" {
             return Err(AppError::Database(format!(
@@ -641,20 +680,33 @@ impl Database {
             .map_err(|e| AppError::Database(format!("读取 auto_vacuum 失败: {e}")))
     }
 
-    /// 回收全部空闲页。`PRAGMA incremental_vacuum` 每释放一页产出一行结果，
-    /// 必须把结果读完才会回收完；`execute_batch` 只 step 一次，只能回收 1 页。
-    pub(crate) fn incremental_vacuum_on_conn(conn: &Connection) -> Result<(), AppError> {
-        let mut stmt = conn
-            .prepare("PRAGMA incremental_vacuum;")
-            .map_err(|e| AppError::Database(format!("执行 incremental_vacuum 失败: {e}")))?;
-        let mut rows = stmt
-            .query([])
-            .map_err(|e| AppError::Database(format!("执行 incremental_vacuum 失败: {e}")))?;
-        while rows
-            .next()
-            .map_err(|e| AppError::Database(format!("执行 incremental_vacuum 失败: {e}")))?
-            .is_some()
-        {}
+    /// 每批独立提交并释放连接锁，前台查询不必等待整个空闲页列表清空。
+    /// 用启动本轮时的空闲页数确定批数上限，避免并发删除让维护一直跑下去。
+    /// 如果中途退出，下次启动按剩余空闲页继续。
+    fn incremental_vacuum_in_batches(
+        connection: &Mutex<Connection>,
+        mut between_batches: impl FnMut(),
+    ) -> Result<(), AppError> {
+        let pages: u32 =
+            lock_recovering(connection)?
+                .query_row("PRAGMA freelist_count", [], |row| row.get(0))?;
+        let sql = format!("PRAGMA incremental_vacuum({VACUUM_BATCH_PAGES})");
+        for batch in 0..pages.div_ceil(VACUUM_BATCH_PAGES) {
+            if batch > 0 {
+                between_batches();
+            }
+            let conn = lock_recovering(connection)?;
+            let mut stmt = conn.prepare(&sql)?;
+            let mut rows = stmt.query([])?;
+            // 每释放一页产出一行；execute_batch 只 step 一次，只能回收 1 页。
+            let mut reclaimed = 0;
+            while rows.next()?.is_some() {
+                reclaimed += 1;
+            }
+            if reclaimed < VACUUM_BATCH_PAGES {
+                break;
+            }
+        }
         Ok(())
     }
 

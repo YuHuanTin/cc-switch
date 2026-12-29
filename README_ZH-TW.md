@@ -2,7 +2,7 @@
 
 # CC Switch
 
-### Claude Code、Claude Desktop、Codex、Gemini CLI、Grok Build、OpenCode、OpenClaw、Hermes Agent、Pi、MiniMax Code、Kimi Code、DeepSeek Harness、Antigravity、Oh My Pi、GitHub Copilot CLI、WorkBuddy、CodeBuddy CLI、ZCode 與 Qoder CLI 的全方位管理工具
+### Claude Code、Claude Desktop、Codex、Gemini CLI、Grok Build、OpenCode、OpenClaw、Hermes Agent、Pi、MiniMax Code、Kimi Code、DeepSeek Harness、Antigravity、Oh My Pi、GitHub Copilot CLI、WorkBuddy、CodeBuddy CLI、ZCode、Qoder CLI 與 Step Code 的全方位管理工具
 
 **一鍵切換 API 供應商，集中管理 MCP、Skills 與提示詞，不必再手動編輯 JSON / TOML / YAML 設定檔。**
 
@@ -90,18 +90,23 @@ Claude Code / Codex / Gemini 官方通道分別低至原價的 38% / 2% / 9%，�
 </tr>
 
 <tr>
+<td width="180"><a href="https://www.layso.ai/?aff=ccswitch"><img src="assets/partners/logos/layso-banner.png" alt="LAYSO AI" width="150"></a></td>
+<td>感謝 LAYSO AI 贊助本專案！LAYSO AI 是一家高穩定、高性價比的 AI API 服務商，支援 Claude Code、Codex、Gemini、DeepSeek、Kimi、GLM 等 100+ 主流 AI 模型。GPT 最低 0.025x 倍率，中國模型 2.5 折起，GPT 上下文不額外雙倍計費，提供企業專線、智慧路由及開立發票服務。LAYSO AI 為 CC Switch 使用者提供專屬福利，透過<a href="https://www.layso.ai/?aff=ccswitch">此連結</a>註冊，新使用者首次儲值付款時填寫優惠碼 <strong>「ccswitch」</strong>，即可享 9 折優惠！</td>
+</tr>
+
+<tr>
 <td width="180"><a href="https://modelgo.ai/?utm_source=cc-switch&utm_medium=sponsorship&utm_content=readme&campaign_id=cc-switch&ad_group_id=readme"><img src="assets/partners/logos/modelgo-banner.svg" alt="ModelGo" width="150"></a></td>
 <td>感謝 ModelGo 贊助本專案！ModelGo 是一站式 AI 模型聚合平台，一組 API Key 即可呼叫 Claude、GPT、Gemini、DeepSeek 等熱門模型，以及圖片、語音、影片模型。相容 OpenAI 和 Anthropic 協定，無縫接入 Claude Code、Codex、Cursor 等工具。服務可用性 99.99%，並提供 7×24 小時技術支援。呼叫費用逐筆可查，提供視覺化儀表板，支援預算與消費上限管理。🎁透過<a href="https://modelgo.ai/?utm_source=cc-switch&utm_medium=sponsorship&utm_content=readme&campaign_id=cc-switch&ad_group_id=readme">此連結</a>註冊即享 5 折 DeepSeek V4.1 Flash 1214 最新版，首次儲值最高還可享 25 美元獎勵！</td>
 </tr>
 
 <tr>
-<td width="180"><a href="https://www.openmodel.ai?ref=cc-switch"><img src="assets/partners/logos/openmodel-banner.jpg" alt="OpenModel" width="150"></a></td>
-<td>感謝 OpenModel 贊助本專案！OpenModel 針對特定用戶端提供專屬折扣：在支援的模型上，Codex 最高 1 折、Claude Code 最高 4 折，幫助開發者在不改變使用習慣的前提下降低 API 成本。只需連接你的 OpenModel API Key，照常使用 Codex 或 Claude Code 即可，系統會自動偵測支援的用戶端並套用折扣路由，無需額外參數或手動設定路由。你還可以為每個 API Key 單獨設定備援行為，選擇在折扣路由暫時不可用時以標準價格繼續使用，或直接停止。CC Switch 用戶可透過<a href="https://www.openmodel.ai?ref=cc-switch">此連結</a>註冊，並使用優惠碼 <strong>「cc-switch」</strong> 享首次儲值 9 折優惠。</td>
+<td width="180"><a href="https://www.wahoai.com/s/2/en"><img src="assets/partners/logos/wahoai-banner.png" alt="WahoAI" width="150"></a></td>
+<td>感謝 WahoAI 贊助本專案！換通道，不換 API Key。在 WahoAI 模型市場，你可以比較同一模型在不同通道的價格、成功率和首字延遲，再把 Claude Code、Codex 或 Gemini CLI 的設定一鍵匯入 CC Switch。透過 <a href="https://www.wahoai.com/s/2/en">CC Switch 專屬連結</a>註冊，個人帳戶首次儲值享 9 折，儲值頁自動填碼。活動截至 2027 年 1 月 27 日 17:29（UTC+8）。</td>
 </tr>
 
 <tr>
-<td width="180"><a href="https://grooroute.pro/sign-up?aff=qqm9"><img src="assets/partners/logos/grooroute-banner.jpg" alt="GrooRoute Pro" width="150"></a></td>
-<td>感謝 GrooRoute Pro 贊助本專案！GrooRoute Pro 是一個可靠、流暢的 AI API 中轉平台，可存取 OpenAI、Claude、DeepSeek 等主流模型。它部署在海外伺服器上，可自選計費倍率檔位，並同時提供按量計費與訂閱方案，讓你依需求靈活選擇，線路穩定、回應迅速，讓呼叫各種 AI 能力更輕鬆。CC Switch 用戶專屬福利：透過<a href="https://grooroute.pro/sign-up?aff=qqm9">此連結</a>註冊，即可獲得 ¥5 免費體驗額度！</td>
+<td width="180"><a href="https://www.openmodel.ai?ref=cc-switch"><img src="assets/partners/logos/openmodel-banner.jpg" alt="OpenModel" width="150"></a></td>
+<td>感謝 OpenModel 贊助本專案！OpenModel 針對特定用戶端提供專屬折扣：在支援的模型上，Codex 最高 1 折、Claude Code 最高 4 折，幫助開發者在不改變使用習慣的前提下降低 API 成本。只需連接你的 OpenModel API Key，照常使用 Codex 或 Claude Code 即可，系統會自動偵測支援的用戶端並套用折扣路由，無需額外參數或手動設定路由。你還可以為每個 API Key 單獨設定備援行為，選擇在折扣路由暫時不可用時以標準價格繼續使用，或直接停止。CC Switch 用戶可透過<a href="https://www.openmodel.ai?ref=cc-switch">此連結</a>註冊，並使用優惠碼 <strong>「cc-switch」</strong> 享首次儲值 9 折優惠。</td>
 </tr>
 
 <tr>
@@ -144,11 +149,6 @@ TeamoRouter 也提供集中計費、團隊管理、BYOK、智慧路由、用量�
 <tr>
 <td width="180"><a href="https://runapi.site/register?aff=iOKB"><img src="assets/partners/logos/runapi.jpg" alt="RunAPI" width="150"></a></td>
 <td>感謝 RunAPI 贊助本專案！RunAPI 是一個高性能且可靠的 AI 模型 API 閘道，一組 API Key 即可存取 OpenAI、Claude、Gemini、DeepSeek、Grok 等 150+ 款主流模型，價格最低可至官方價的 10%，穩定性出色。可與 Claude Code、OpenClaw 等工具無縫搭配。CC Switch 用戶專屬福利：透過<a href="https://runapi.site/register?aff=iOKB">此連結</a>註冊，首次儲值即可享 9 折優惠！</td>
-</tr>
-
-<tr>
-<td width="180"><a href="https://open.ospreyai.cn"><img src="assets/partners/logos/ospreyai-banner.png" alt="OspreyAI" width="150"></a></td>
-<td>感謝 OspreyAI 贊助本專案！ACS OspreyAI 是為開發者與企業打造的一站式多模型 API 平台。一組 API Key 即可存取國內外頂尖模型，包括 Claude、Gemini、GPT、GLM、Kimi、Qwen、DeepSeek 與騰訊混元。平台相容 OpenAI、Anthropic 等主流 API 協定，並適用於 Claude Code、Codex、OpenCode、Pi、Hermes 等熱門 AI 工具。國際模型比官方價格低 20–40%，國產模型低 30–50%。統一儲值、統一計費、用量追蹤與靈活的模型切換，適合 AI 應用開發、內容生產與自動化工作流程。透過<a href="https://open.ospreyai.cn">此連結</a>建立帳號即可享優惠，快速接入國內外頂尖模型。</td>
 </tr>
 
 <tr>
@@ -241,7 +241,7 @@ Claude Code、Codex、Gemini CLI 等 AI 程式開發工具各有自己的設定�
 
 **CC Switch** 把這一切整合進單一桌面應用程式：選擇預設、輸入金鑰，一鍵切換。切換時只會替換連線資訊——端點、金鑰與模型——因此你自己加入的外掛、Hook、MCP 與註解都會原封不動。
 
-- **一個應用程式，十九種工具** — Claude Code、Claude Desktop、Codex、Gemini CLI、Grok Build、OpenCode、OpenClaw、Hermes、Pi、MiniMax Code、Kimi Code、DeepSeek Harness、Antigravity、Oh My Pi、GitHub Copilot CLI、WorkBuddy、CodeBuddy CLI、ZCode 與 Qoder CLI
+- **一個應用程式，二十種工具** — Claude Code、Claude Desktop、Codex、Gemini CLI、Grok Build、OpenCode、OpenClaw、Hermes、Pi、MiniMax Code、Kimi Code、DeepSeek Harness、Antigravity、Oh My Pi、GitHub Copilot CLI、WorkBuddy、CodeBuddy CLI、ZCode、Qoder CLI 與 Step Code
 - **告別手動編輯** — 90+ 個供應商預設，包含 AWS Bedrock、NVIDIA NIM 與社群中轉服務
 - **直連、路由或聚合，隨你選擇** — 直連讓工具直接連到供應商；路由則讓請求經由你的電腦轉發，轉換 API 格式並自動故障轉移，讓你能在 Claude Code 中使用 GPT、在 Codex 中使用 Claude；聚合會把多個供應商的模型放進 Claude Code、Claude Desktop、Codex 或 Antigravity 的同一份模型清單，每個請求都會送往你所選模型所屬的供應商
 - **集中管理 MCP、Skills 與提示詞** — MCP 伺服器和 Skills 只需新增一次，再選擇要同步到哪些工具；提示詞則依各工具分別維護
@@ -369,6 +369,7 @@ paru -S cc-switch-bin
 | CodeBuddy CLI | 共存 | – | – | 新增 | ✓ | ✓ | CODEBUDDY.md | ✓ | ✓ |
 | ZCode | 共存 | – | – | 新增 | ✓ | ✓ | AGENTS.md | ✓ | ✓ |
 | Qoder CLI | 共存 | – | – | 新增 | ✓ | ✓ | AGENTS.md | ✓ | ✓ |
+| Step Code | 共存 | – | – | 新增 | ✓ | ✓ | AGENTS.md | ✓ | ✓ |
 
 - **切換**：同一時間只有一個供應商生效；**共存**：多個供應商會同時寫入該工具自己的設定，由你在工具內挑選其中一個。GitHub Copilot CLI 的自帶模型卡（BYOK）是共存式，官方登入卡只能開啟終端機：卡片不寫入工具設定，從卡片開啟的終端機會依這張卡啟動工具。
 - **本地路由**：CC Switch 在你的電腦上轉發請求並轉換 API 格式；詳見下方的[本地路由與故障轉移](#本地路由與故障轉移)。Claude Desktop 也有直連 / 路由兩種模式，經由同一個本地路由轉發，但不做故障轉移；「模型映射」的供應商（非 Claude 模型）只能在路由模式下使用。
@@ -439,7 +440,7 @@ paru -S cc-switch-bin
 <details>
 <summary><strong>CC Switch 支援哪些 AI 工具？</strong></summary>
 
-CC Switch 支援十九個工具：**Claude Code**、**Claude Desktop**、**Codex**、**Gemini CLI**、**Grok Build**、**OpenCode**、**OpenClaw**、**Hermes**、**Pi**、**MiniMax Code**、**Kimi Code**、**DeepSeek Harness**、**Antigravity**、**Oh My Pi**、**GitHub Copilot CLI**、**WorkBuddy**、**CodeBuddy CLI**、**ZCode**、**Qoder CLI**。每個工具都有專屬的供應商預設與設定管理；各工具支援的功能請見[各工具支援的功能](#各工具支援的功能)。
+CC Switch 支援二十個工具：**Claude Code**、**Claude Desktop**、**Codex**、**Gemini CLI**、**Grok Build**、**OpenCode**、**OpenClaw**、**Hermes**、**Pi**、**MiniMax Code**、**Kimi Code**、**DeepSeek Harness**、**Antigravity**、**Oh My Pi**、**GitHub Copilot CLI**、**WorkBuddy**、**CodeBuddy CLI**、**ZCode**、**Qoder CLI**、**Step Code**。每個工具都有專屬的供應商預設與設定管理；各工具支援的功能請見[各工具支援的功能](#各工具支援的功能)。
 
 </details>
 

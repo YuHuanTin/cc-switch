@@ -1498,7 +1498,6 @@ mod tests {
             extensions.insert(cases);
             let result = send_request(
                 url.parse().unwrap(),
-                "pool-test",
                 http::Method::GET,
                 headers,
                 extensions,

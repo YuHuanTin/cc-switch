@@ -601,18 +601,17 @@ impl Database {
         }
         // Also reclaim pages left by deletions before the last shutdown. This now
         // runs right after startup alongside other work, so vacuum each database
-        // under its own lock instead of holding both at once.
-        {
-            let conn = lock_conn!(self.conn);
-            if let Err(e) = Self::incremental_vacuum_on_conn(&conn) {
-                log::warn!("Periodic config database incremental vacuum failed: {e}");
-            }
+        // in batches under its own lock instead of holding either for too long.
+        if let Err(e) = Self::incremental_vacuum_in_batches(&self.conn, || {
+            // Give queued foreground work a chance to acquire the connection.
+            std::thread::sleep(Duration::from_millis(1));
+        }) {
+            log::warn!("Periodic config database incremental vacuum failed: {e}");
         }
-        {
-            let logs_conn = lock_logs_conn!(self.logs_conn);
-            if let Err(e) = Self::incremental_vacuum_on_conn(&logs_conn) {
-                log::warn!("Periodic log database incremental vacuum failed: {e}");
-            }
+        if let Err(e) = Self::incremental_vacuum_in_batches(&self.logs_conn, || {
+            std::thread::sleep(Duration::from_millis(1));
+        }) {
+            log::warn!("Periodic log database incremental vacuum failed: {e}");
         }
         self.shrink_memory();
 

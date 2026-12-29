@@ -40,7 +40,7 @@
   "firstRunNotice": {
     "title": "欢迎使用 CC Switch",
     "bodyDefault": "CC Switch 可以帮你在 Claude Code、Codex、Gemini CLI 等 AI 编程工具的多个供应商之间一键切换，并统一管理 MCP、Skills、插件与历史会话。",
-    "bodyBackup": "如果你之前已经配置过这些工具，CC Switch 已自动把现有设置保存为名为 “default” 的供应商，可以放心试用，原有配置不会丢失。",
+    "bodyBackup": "如果你之前已经配置过这些工具，CC Switch 会自动把现有设置保存为名为 “default” 的供应商，可以放心试用，原有配置不会丢失。",
     "bodyOfficial": "列表里还预置了 “官方（Official）” 供应商，随时可切回官方配置。切换时 CC Switch 只改地址、Key、模型这几项，你在配置文件里的其他设置都会保留，可以放心来回切。"
   },
   "tutorial": {
@@ -86,7 +86,7 @@
     },
     "appsPage": {
       "title": "管理应用与侧栏",
-      "body": "这里集中管理各 CLI 工具的检测、安装与升级；右侧开关可控制哪些应用显示在侧栏，已安装的应用还能拖动行首调整顺序。",
+      "body": "这里集中管理各 CLI 工具的检测、安装与升级；右侧开关决定是否启用这个应用：停用后它不再出现在侧栏和托盘里，CC Switch 也不再读写它的配置。已安装的应用还能拖动行首调整顺序。",
       "callout": "右上角可一键检查工具更新，或在「⋯」菜单里诊断安装冲突、查看手动安装与卸载命令。"
     },
     "usage": {
@@ -98,6 +98,38 @@
       "title": "授权中心",
       "body": "集中管理 Claude、GitHub Copilot、ChatGPT、xAI、Kimi、DeepSeek 等订阅账号的登录状态与额度查询。",
       "callout": "可关闭「自动打开浏览器」改为复制链接多账号登录；右上角「全部刷新」会一并更新当前所有账号的额度。"
+    },
+    "setup": {
+      "appsTitle": "管理哪些应用",
+      "appsBody": "侧栏这一列是 CC Switch 管理的应用，点选后右侧显示它的供应商。勾上你要用的：没勾的不会出现，CC Switch 也不读写它的配置。",
+      "appsCallout": "之后可以在「应用」页随时改。在这一步跳过教程会启用全部应用和功能。",
+      "featuresTitle": "开启哪些功能",
+      "featuresBody": "侧栏下方这些是各应用共用的功能。用不到的可以关掉：入口会隐藏，CC Switch 也不再为它读写各应用的文件（授权中心只隐藏入口）。",
+      "featuresCallout": "之后可以在「设置 → 通用」里随时改。在这一步跳过教程会保留刚选的应用，并打开全部功能。",
+      "installed": "已安装",
+      "detecting": "正在检测本机安装的应用…",
+      "noneDetected": "没有检测到已安装的应用，已全部勾上，可以只留下你要用的。",
+      "showOthers": "显示其他应用（{{count}}）",
+      "allFeatures": "全选",
+      "providersOnly": "只切换供应商",
+      "providersOnlyLeaves": "选「{{action}}」会一起关掉路由，正在使用路由的应用会退回直连。",
+      "modesBody": "部分应用可以在顶部切换请求方式。用不到路由或聚合就取消勾选，之后可以在「设置 → 通用」里随时改。",
+      "modesCallout": "在这一步跳过教程会保留前面选的应用和功能。",
+      "providersPending": "这个应用还没有供应商。走完教程保存后，CC Switch 会把各应用现有的配置导入成供应商卡片，点卡片右侧的「切换」或「添加」即可使用。",
+      "finishCallout": "前面选的应用、功能和连接模式，保存后才生效。",
+      "finish": "保存并开始使用",
+      "failed": "保存初始设置失败",
+      "featureDesc": {
+        "mcp": "导入各应用里已有的 MCP 服务器，统一管理并同步到各应用。",
+        "skills": "安装和管理 Skills，同步到各应用的技能目录。",
+        "prompts": "管理各应用的提示词文件（如 CLAUDE.md、AGENTS.md）。",
+        "plugins": "安装、启停各应用的官方插件。",
+        "sessions": "浏览、搜索并恢复各应用的历史会话。",
+        "auth": "登录和管理官方账号；只用 API Key 可以关掉。",
+        "usage": "从会话日志统计 Token 用量和费用。",
+        "routing": "请求经本机转发，支持故障转移和格式转换；部分供应商必须用它。",
+        "stack": "把多家供应商的模型一起放进客户端的模型列表，需要路由。"
+      }
     }
   },
   "apiKeyInput": {
@@ -243,7 +275,8 @@
         "displayName": "显示名",
         "limitsHelp": "agy 只认得 Gemini、GPT、Claude 系列的上下文，其他模型（如 DeepSeek、Kimi、Qwen）必须填上下文窗口，否则一对话就报错；只填上下文时输出只给 4096 tokens。填输出上限要同时填上下文窗口，上下文至少是输出的 2 倍。从列表选模型时会自动补上已知的值。",
         "effortVariants": "思考等级",
-        "effortVariantsHelp": "选了哪些档位，agy 的模型菜单里就能切换哪些思考强度。路由和聚合模式下都生效；直连时只有 Gemini 4（Argon、Carbon、Hydrogen、Neon）生效，其中 xhigh 仅限 Gemini 原生协议下的 Hydrogen 和 Neon，max 不可用。从列表选模型时会自动填好。",
+        "effortVariantsHelp": "选了哪些档位，agy 的模型菜单里就能切换哪些思考强度。路由和聚合模式下都生效；直连时仅支持 Gemini 4（Argon、Carbon、Hydrogen、Neon）、gemini-helium 和 gemini-3.8-flash。xhigh 仅限 Gemini 原生协议下的 Hydrogen、Neon 和 Helium，max 不可用。从列表选模型时会自动填好。",
+        "effortHeliumIdHint": "直连时，请使用 gemini-helium 才能切换思考等级。",
         "imageInput": "支持图片输入",
         "imageInputHelp": "agy 只让模型 ID 里含 gemini、claude、gpt 的模型读图片，其余模型读图会报「当前模型不支持」。上游模型能看图就打开它；从列表选模型时，已知能看图的会自动打开。",
         "imageInputGenaiOnly": "OpenAI 兼容协议下 agy 不把图片发给上游，这个开关只在 Gemini 原生协议下生效。",
@@ -287,6 +320,14 @@
       },
       "grokAccount": {
         "xaiAccount": "xAI 账号"
+      },
+      "grokDesktopAccount": {
+        "default": "不联动桌面端",
+        "defaultDescription": "切换到这张卡时，桌面端的登录保持不变",
+        "help": "切换到这张卡时，Grok Build Desktop 也换成选中的账号。切换前要先关闭桌面端。",
+        "label": "联动 Grok Build Desktop 账号",
+        "manage": "管理 Grok Build Desktop 账号",
+        "cardHint": "桌面端：{{account}}"
       },
       "officialManaged": {
         "addDescription": "官方账号在授权中心统一配置和管理。新增账号后会自动在供应商页面显示为独立卡片，方便随时切换。",
@@ -359,7 +400,7 @@
     "switchSuccess": "切换成功！",
     "codexRestartRequired": "切换成功，请重启客户端以生效",
     "geminiRestartRequired": "切换成功，请重启 Gemini CLI 以生效",
-    "grokBuildRestartRequired": "切换成功，请重启 Grok Build 以生效",
+    "grokBuildRestartRequired": "切换成功，请重启 Grok Build CLI 以生效",
     "claudeDesktopRestartRequired": "切换成功，重启 Claude Desktop 后生效",
     "addToConfigSuccess": "已添加到配置",
     "removeFromConfigSuccess": "已从配置移除",
@@ -407,14 +448,23 @@
       "migrationFinished": "已迁入 {{count}} 个旧会话，重启 Codex 后即可继续",
       "migrationFailed": "迁入旧会话失败：{{error}}。下次启动 CC Switch 会自动重试"
     },
-    "agyRestartRequired": "切换成功。新开的 agy 立即生效，Antigravity 桌面版重启后生效"
+    "agyRestartRequired": "切换成功。新开的 agy 立即生效，Antigravity 桌面版重启后生效",
+    "grokBuildDesktop": {
+      "restartRequired": "Grok Build Desktop 的配置已更新，重启桌面端后生效。",
+      "running": "Grok Build Desktop 正在运行，它的登录账号没有切换。请先关闭桌面端，再点「重试」。",
+      "notInitialized": "Grok Build Desktop 还没有新版 Agents Window 的数据，这次没有同步。请先在桌面端打开一次 Agents Window，再点「重试」。打开后仍然这样，说明你的账号还没有开放新版窗口。",
+      "hasOwnKeys": "Grok Build Desktop 里已有你自己设置的 API Key，没有改动。要用这张卡，请先在桌面端里清空它们。",
+      "unsupportedCard": "这张卡不能同步到 Grok Build Desktop：需要公网可访问的 OpenAI 格式接口和 API Key，不能填完整请求地址，模型名不能以 claude- 或 gemini- 开头。",
+      "synced": "Grok Build Desktop 已同步。",
+      "failed": "Grok Build Desktop 没有同步成功：{{error}}"
+    }
   },
   "confirm": {
     "deleteProvider": "删除供应商",
     "deleteProviderMessage": "确定要删除供应商 \"{{name}}\" 吗？此操作无法撤销。",
     "removeProvider": "移除供应商",
     "removeProviderMessage": "确定要从配置中移除供应商 \"{{name}}\" 吗？\n\n移除后该供应商将不再生效，但配置数据会保留在 CC Switch 中，您可以随时重新添加。",
-    "piDefaultProviderWarning": "Pi 的全局默认项当前指向此供应商。继续后，Pi 会尝试其他可用模型；你可以在 Pi 中使用 /model 重新选择，或使用 /login 登录其他供应商。",
+    "piDefaultProviderWarning": "{{app}} 的全局默认项当前指向此供应商。继续后，{{app}} 会尝试其他可用模型；你可以在其中使用 /model 重新选择，或使用 /login 登录其他供应商。",
     "failover": {
       "title": "启用故障转移功能",
       "message": "故障转移是一项高级功能，启用前请确保您已了解其工作原理。\n\n建议先在故障转移队列中配置好供应商优先级。",
@@ -463,7 +513,7 @@
       "quotaPaceDisplayOff": "关闭",
       "quotaPaceDisplayHelp": "控制按周期时间推算的消耗快慢标签（宽裕/正常/偏快/极快）和进度条时间基准线显示在哪些地方。",
       "sidebarAndHeader": "侧栏与页头",
-      "visibleApps": "在侧栏显示哪些应用",
+      "visibleApps": "启用哪些应用",
       "goToApps": "前往「应用」",
       "updates": "各应用的新版本",
       "checkToolUpdates": "启动时检查各应用的新版本",
@@ -474,7 +524,7 @@
       "confirmDesktopRestartHelp": "关闭后，点击提示中的「重启应用」将跳过确认框并直接重启正在运行的桌面应用。"
     },
     "authCenter": {
-      "description": "管理用于路由注入的 OAuth 订阅账号（GitHub Copilot、ChatGPT、xAI，相关供应商需在路由模式下使用，Codex 官方登录绑定除外），Claude、Kimi Code、Antigravity、WorkBuddy、CodeBuddy 与 Qoder 的官方多账号切换（Qoder 管理的是「应用」页所选的版本），以及 DeepSeek Harness 的官方登录（单账号）。",
+      "description": "管理用于路由注入的 OAuth 订阅账号（GitHub Copilot、ChatGPT、xAI，相关供应商需在路由模式下使用，Codex 官方登录绑定除外），Claude、Kimi Code、Antigravity、Grok Build Desktop、WorkBuddy、CodeBuddy 与 Qoder 的官方多账号切换（Qoder 管理的是「应用」页所选的版本），以及 DeepSeek Harness 的官方登录（单账号）。",
       "beta": "Beta"
     },
     "advanced": {
@@ -997,6 +1047,7 @@
     "browsePlaceholderMcode": "例如：/home/<你的用户名>/.minimax",
     "browsePlaceholderKimi": "例如：/home/<你的用户名>/.kimi-code",
     "browsePlaceholderOmp": "例如：/home/<你的用户名>/.omp/agent",
+    "browsePlaceholderStepcode": "例如：/home/<你的用户名>/.stepcode",
     "browsePlaceholderDsh": "例如：/home/<你的用户名>/.dsh",
     "browsePlaceholderAgy": "例如：/home/<你的用户名>/.gemini",
     "browsePlaceholderCopilot": "例如：/home/<你的用户名>/.copilot",
@@ -1115,7 +1166,7 @@
     "restartFailed": "应用重启失败，请手动关闭后重新打开。",
     "devModeRestartHint": "开发模式下不支持自动重启，请手动重新启动应用。",
     "globalProxy": {
-      "hint": "代理所有请求（API、Skills 下载等）。开启本地路由时，应用的请求也会经过此代理。留空表示直连。",
+      "hint": "代理所有请求（API、Skills 下载等）。开启本地路由时，应用的请求也会经过此代理。留空时跟随系统的 HTTP(S) 代理，系统没开代理则直连；系统只开了 SOCKS 或自动代理（PAC）时，请在这里填写 HTTP(S) 代理地址。",
       "username": "用户名（可选）",
       "password": "密码（可选）",
       "test": "测试连接",
@@ -1193,6 +1244,26 @@
         "invalidResponse": "服务返回无效数据",
         "unavailable": "服务无法提供数据"
       }
+    },
+    "features": {
+      "title": "功能",
+      "help": "用不到的功能可以关掉：它的入口会隐藏，CC Switch 也不再为它读写各应用的文件（授权中心只隐藏入口，已登录的账号照常使用）。数据都留着，随时可以重新打开。",
+      "turnedOn": "已打开「{{name}}」",
+      "turnedOff": "已关闭「{{name}}」",
+      "offDesc": {
+        "mcp": "已经写进各应用的 MCP 保持原样；重新打开后按勾选重新写入。",
+        "skills": "已经装进各应用的 Skills 保持原样；重新打开后重新同步。",
+        "prompts": "CC Switch 不再读写各应用的提示词文件，文件内容保持原样。",
+        "plugins": "只是隐藏入口，各应用里已装的插件不受影响。",
+        "sessions": "CC Switch 不再读取各应用的会话记录，会话文件不受影响。",
+        "auth": "只是隐藏入口，已登录的账号照常使用。ChatGPT、xAI 或 GitHub Copilot 账号需要重新登录时，入口会重新出现。",
+        "usage": "CC Switch 不再从会话日志导入用量；经路由的请求照常记账。",
+        "routing": "「本地路由」设置和连接模式切换已隐藏；路由目标、故障转移队列和聚合名单都留着。",
+        "stack": "供应商页不再显示「聚合」；聚合名单留着，重新打开后可以接着用。"
+      },
+      "willLeaveRoute": "关掉后，正在使用这项功能的应用会退回直连。",
+      "leftRoute": "{{apps}} 已退回直连。",
+      "stackNeedsRouting": "需要先打开「路由」。"
     }
   },
   "apps": {
@@ -1209,7 +1280,8 @@
     "workbuddy": "WorkBuddy",
     "agy": "Antigravity",
     "copilot": "Copilot CLI",
-    "omp": "Oh My Pi"
+    "omp": "Oh My Pi",
+    "stepcode": "Step Code"
   },
   "mcode": {
     "empty": {
@@ -1428,7 +1500,13 @@
     "keyFieldsHint": "默认模型（models.default）和它指向的模型表随供应商切换；其余是 Grok Build 全局设置，保存后对所有供应商生效。",
     "inactiveFieldsHint": "这些是旧版存进卡里的设置，现在切换不会写出去。点一下复制 TOML，需要时粘贴到上方。",
     "inactiveFieldCopied": "已复制",
-    "routeOnlySettingsHint": "以下设置只在路由模式下生效。"
+    "routeOnlySettingsHint": "以下设置只在路由模式下生效。",
+    "desktopSync": {
+      "label": "同步到 Grok Build Desktop",
+      "description": "切换到这张卡时，把地址和 API Key 也写进桌面端，重启桌面端后生效。桌面端的请求连同 Key 都会经过 Grok Build 的服务器，Plus 套餐不能用。之后你在桌面端里自己加的 Key，可能在下次切换时被替换。不打开时，只切换 Grok Build CLI。",
+      "chip": "同步桌面端",
+      "chipTitle": "切换到这张卡时，地址和 API Key 也会写进 Grok Build Desktop。"
+    }
   },
   "sessionManager": {
     "searchPlaceholder": "搜索标题、目录、首末消息或会话 ID",
@@ -1754,6 +1832,7 @@
       "kimi": "Kimi 新用户首次成功充值，即可获赠充值金额 10% 的 API 额度，最高赠送 ¥1000。",
       "a6api": "A6API 是一家 Token 聚合站，内置实时价格排行自动筛选全网最低价，丝滑稳定不卡顿，简易操作省去比价繁琐，注册获得体验金！",
       "apione": "APIONE 一键接入 Claude、GPT、Gemini 等主流 AI 模型，畅享高性价比的 AI 编程体验。网页端开箱即用，支持 AI 对话、图片生成、视频生成；新用户注册即送 $5 体验额度，多档优惠线路，降低 API 调用成本。",
+      "deeprouter": "专属链接注册送 $10 额度，首充赠 10%",
       "fastaitoken": "FastAIToken 提供 Claude、GPT、DeepSeek 一站式接入方案，最低 0.6 折，支持对公开票。通过 CC Switch 邀请链接注册，赠送 $10 额度。",
       "sudocode": "SudoCode 一个 Key 同时接入 Claude Code 与 Codex。通过此链接注册即送 ¥10，团队版 9 折起，加入 QQ 群 1030742788 了解更多优惠。",
       "packycode": "PackyCode 是 CC Switch 的官方合作伙伴，使用此链接注册并在充值时填写 \"cc-switch\" 优惠码，可以享受9折优惠",
@@ -1790,13 +1869,13 @@
       "fluxa": "FluxA 与百度智能云联合推出 AgenticPlan，让 AI Agent 能自主购买、管理和使用模型、API 与工具。内含百度千帆 TokenPlan，低至 6 折，可使用 DeepSeek V4、GLM 5.2、Kimi 等旗舰模型，并获赠 FluxA AgentMarket API 调用额度，解锁搜索、数据抓取、社交媒体、金融、加密、生图、视频等 13000+ 付费 API。",
       "88api": "88API 是由香港企业运营的一站式多模型 API 平台，通过统一接口接入文本、图片、语音和视频模型，支持国际主流付款方式，可提供发票，提供企业级稳定服务。通过专属链接注册可获取专属赠送额度！",
       "modelflare": "Modelflare 是稳定、低成本的 AI 模型网关，一个 Key 即可调用 GPT、Claude、Gemini、Grok 等主流模型。CC Switch 用户专享福利：首次充值使用优惠码 \"CCSWITCH\" 可享 9 折优惠！",
+      "layso": "LAYSO AI 高稳定、高性价比 AI API 服务商，支持 100+ 主流模型，GPT 最低 0.025x 倍率，国产模型 2.5 折起，GPT 上下文无额外双倍计费。CC Switch 用户专属优惠码 \"ccswitch\"，新用户首充享 9 折优惠！",
       "modelgo": "首充最高赠 25 美元，享 5 折 DeepSeek V4.1 Flash 1214",
+      "wahoai": "WahoAI 支持 Claude Code、Codex 和 Gemini CLI。同一模型可比价选渠道，换渠道不用换 API Key。通过 CC Switch 专属链接注册，个人账户首充 9 折，充值页自动填码。活动截至 2027 年 1 月 27 日 17:29（北京时间）。",
       "alltokens": "AllTokens 秉持「稳定为基，真实为本」，致力于让每一次 AI 调用都稳定、真实、值得托付：服务可靠、计费透明，一个平台接入 GPT、Claude、Gemini、Grok、DeepSeek、GLM、Kimi 等主流模型，按量计费、支持配额上限。注册即送 1 美元体验金！",
       "alltokens_si": "AllTokens SI 秉持「稳定为基，真实为本」，是专为企业打造的 AI Token 中转与团队协作平台：成员、密钥、用量与余额统一纳入企业控制台，以清晰的权限与额度配置，让团队协作有据可查、安心可控。",
       "openmodel": "OpenModel 为 Codex 和 Claude Code 提供客户端专属折扣，所支持的模型通过 Codex 调用最高优惠 90%、通过 Claude Code 调用最高优惠 60%。CC Switch 用户通过此链接注册并使用优惠码 \"cc-switch\"，即可享受首次充值九折优惠！",
-      "grooroute": "GrooRoute Pro 是可靠流畅的 AI API 中转服务平台，接入 OpenAI、Claude、DeepSeek 等主流大模型，支持按量计费与订阅套餐。CC Switch 用户通过此链接注册即可获得免费 5 元体验额度！",
-      "buytoken": "BuyToken 提供 Claude Code、Codex、DeepSeek 等各类中转服务，支持企业级并发、可极速开票，专注做稳定长久站。CC Switch 用户通过此链接注册可得 3 元体验额度，首充享 9 折！",
-      "ospreyai": "ACS OspreyAI 是面向开发者和企业的一站式多模型 API 服务平台。一个 API Key 即可调用 Claude、Gemini、GPT、GLM、Kimi、Qwen、DeepSeek、腾讯混元等国内外主流模型。平台兼容 OpenAI、Anthropic 等主流 API 协议，也可用于 Claude Code、Codex、OpenCode、Pi、Hermes 等主流 AI 工具。海外模型较官方价格可节省 20%—40%，国内模型可节省 30%—50%。支持统一充值、统一账单、用量查询和模型灵活切换，适用于 AI 应用开发、内容生产及自动化工作流等场景。通过此链接创建账号，即可获取优惠，快速接入国内外主流大模型。"
+      "buytoken": "BuyToken 提供 Claude Code、Codex、DeepSeek 等各类中转服务，支持企业级并发、可极速开票，专注做稳定长久站。CC Switch 用户通过此链接注册可得 3 元体验额度，首充享 9 折！"
     },
     "presets": {
       "ucloud": "优云智算",
@@ -1887,10 +1966,6 @@
     "quickSetModels": "一键设置",
     "quickSetSuccess": "已将默认兜底模型同步到所有角色",
     "advancedOptionsToggle": "高级选项",
-    "categoryOfficial": "官方",
-    "categoryCnOfficial": "开源官方",
-    "categoryAggregation": "聚合服务",
-    "categoryThirdParty": "第三方",
     "fetchModels": "获取模型列表",
     "fetchingModels": "正在获取...",
     "searchModelPlaceholder": "搜索模型...",
@@ -1922,6 +1997,7 @@
     "fetchModelsNeedEndpoint": "请先填写 API 端点",
     "fetchModelsNeedConfig": "请先填写 API 端点和 API Key",
     "fetchModelsAuthFailed": "API Key 无效或无权限",
+    "fetchModelsAccessDenied": "获取模型列表时收到拒绝访问页面（HTTP {{status}}）。请检查 API 地址和访问限制。",
     "fetchModelsNotSupported": "该供应商不支持获取模型列表",
     "fetchModelsEndpointNotFound": "未找到可用的模型列表端点，请检查 Base URL 或确认供应商是否开放该接口",
     "fetchModelsTimeout": "请求超时，请检查网络连接",
@@ -2091,6 +2167,7 @@
     "authJsonStorageHint": "路由模式下显示的是存储的 auth 配置，不是实时的 auth.json",
     "configToml": "config.toml (TOML)",
     "configTomlHint": "Codex config.toml 配置内容",
+    "managedRouteHint": "官方供应商的路由字段由 CC Switch 自动生成（model_provider、openai_base_url 和生成的 model_providers 表）。保存时会提示无法保存的字段，其他设置仍可编辑。",
     "configTomlStorageHint": "路由模式下显示的是存储的 config 配置，不是实时的 config.toml",
     "proxyTakeoverStorageNotice": "💡 当前应用处于路由模式。这里编辑的是存储的供应商配置，实际的 live 配置暂由路由服务接管",
     "enableRemoteCompaction": "启用远程压缩",
@@ -2119,6 +2196,7 @@
     "promptCacheRoutingDisabled": "关闭",
     "promptCacheRoutingHint": "自动：只对确认兼容的上游发送 prompt_cache_key。开启：用于其他兼容网关。关闭：避免严格网关因未知字段返回 400。",
     "contextWindow1M": "1M 上下文窗口",
+    "contextWindow500K": "500K 上下文窗口",
     "autoCompactLimit": "压缩阈值",
     "defaultModelLabel": "默认模型",
     "defaultModelPlaceholder": "例如: gpt-6.2-sol",
@@ -2287,7 +2365,8 @@
       "github": "用 GitHub 账号登录",
       "xai": "用 xAI 账号登录",
       "google": "用 Google 账号登录",
-      "qoder": "用 Qoder 账号登录"
+      "qoder": "用 Qoder 账号登录",
+      "stepcode": "使用阶跃星辰 Step Plan 账号登录"
     },
     "versionCount": "{{domain}} · {{n}} 个版本",
     "matchedVersion": "匹配：{{name}}",
@@ -2321,6 +2400,26 @@
     "regionLabel": "地区"
   },
   "usage": {
+    "export": {
+      "button": "导出…",
+      "title": "导出用量数据",
+      "description": "将本地用量数据库中的用量统计与请求日志导出为文件。选择格式与范围后，再选择保存位置。",
+      "formatLabel": "文件格式",
+      "formatExcel": "Excel 工作簿 (.xlsx)",
+      "formatExcelHint": "包含总览、请求日志、供应商统计、模型统计、每日统计与导出信息。",
+      "formatCsv": "CSV 文件 (.csv)",
+      "formatCsvHint": "仅导出请求日志明细，使用带 BOM 的 UTF-8 编码以兼容 Excel。",
+      "scopeLabel": "导出范围",
+      "scopeFiltered": "当前筛选条件下的记录",
+      "scopeAll": "本地所有可用历史记录",
+      "scopeAllHint": "忽略当前应用、供应商、模型、状态与时间筛选条件。",
+      "currentFilters": "当前筛选",
+      "privacyNote": "仅在本地导出。不会包含 API Key、提示词和请求正文；错误信息一列是供应商返回的报错原文，其中的密钥会自动去掉。",
+      "action": "导出",
+      "exporting": "正在导出…",
+      "success": "已导出 {{count}} 条请求记录到 {{path}}",
+      "failed": "导出失败：{{error}}"
+    },
     "subtitle": "查看 AI 模型的使用情况和成本统计",
     "presetToday": "当天",
     "preset1d": "近 24 小时",
@@ -2673,6 +2772,12 @@
       "on": "已开启",
       "off": "已关闭",
       "editLogging": "修改「记录请求用量」",
+      "grokDesktopTitle": "Grok Build Desktop 用量",
+      "grokDesktopHelpTitle": "怎么记录桌面版的用量",
+      "grokDesktopHelp": "CC Switch 会在 ~/.cursor/hooks.json 里加一条 hook，每轮对话结束时记下模型和 token 数；子代理的用量从桌面版的日志里读。都不记对话内容。你自己的 hook 不受影响，关闭后这一条会删掉。",
+      "grokDesktopNote": "从开启后开始统计。子代理的用量可能不全，用自带 Key 跑的子代理统计不到",
+      "grokDesktopBlocked": "~/.cursor/hooks.json 的格式无法识别，没有改动它，桌面版的用量暂时记不到",
+      "grokDesktopFailed": "没有改成功：{{error}}",
       "codexHelpTitle": "Codex 用量维护做什么",
       "lastSynced": "上次同步：{{time}}"
     },
@@ -2711,6 +2816,7 @@
     "settings": {
       "title": "用量设置",
       "pricingSummary": "按模型设置每百万 Tokens 的价格，可从 models.dev / modelinfo.dev 同步",
+      "exportSummary": "把当前筛选结果或全部历史存成 Excel / CSV 文件",
       "managePricing": "管理定价…"
     }
   },
@@ -2835,6 +2941,7 @@
       "piSseUnsupported": "Pi 不支持 SSE 连接方式的 MCP 服务器，请改用 HTTP（streamable HTTP）",
       "piInvalidName": "Pi 的 MCP 服务器名只能包含字母、数字、_ 和 -：{{id}}",
       "piNameConflict": "Pi 把只差 - 和 _ 的服务器名视为同一个：{{id}} 与已有的 {{other}} 冲突",
+      "agySseUnsupported": "Antigravity 不支持 SSE 连接方式的 MCP 服务器，请改用 HTTP（streamable HTTP）",
       "saveFailed": "保存失败"
     },
     "presets": {
@@ -3872,7 +3979,7 @@
     "prompts": "提示词",
     "sessions": "会话",
     "apps": "应用",
-    "appsTitle": "应用：安装、升级、在侧栏显示哪些",
+    "appsTitle": "应用：安装、升级、启用哪些",
     "appsHasUpdate": "应用 · 有可用更新",
     "settings": "设置",
     "settingsHasUpdate": "设置 · CC Switch 有新版本",
@@ -3886,10 +3993,16 @@
   },
   "appsPage": {
     "showInSidebar": "在侧栏显示 {{name}}",
+    "enableApp": "启用 {{name}}",
+    "hiddenInSidebar": "已从侧栏隐藏，点击重新显示",
+    "appEnabled": "已启用 {{name}}",
+    "appDisabled": "已停用 {{name}}",
+    "appDisabledDesc": "CC Switch 不再读写它的配置；已有的数据和配置文件都原样保留。",
+    "appDisabledRouteDesc": "已先把它从路由切回直连。CC Switch 不再读写它的配置；已有的数据和配置文件都原样保留。",
     "lastChecked": "上次检查 {{time}}",
     "neverChecked": "还没检查过更新",
     "helpTitle": "应用",
-    "helpBody": "在这里安装、升级命令行应用，并选择在侧栏显示哪些。",
+    "helpBody": "在这里安装、升级命令行应用，并选择启用哪些。",
     "checking": "检查中…",
     "checkUpdates": "检查更新",
     "moreActions": "更多操作",
@@ -3928,11 +4041,12 @@
     "sectionNotInstalled": "未安装 · {{count}}",
     "dragHandle": "拖动调整 {{name}} 的顺序",
     "columnVersion": "版本",
-    "columnVisible": "显示",
-    "visibleHelp": "关掉后，这个应用不再出现在侧栏、托盘菜单、MCP / Skills 的应用列，以及提示词和会话的应用下拉里。只是不显示：它的供应商、MCP 等配置都还在，它自己的配置文件也不会被改动。",
+    "columnVisible": "启用",
+    "visibleHelp": "关掉后，CC Switch 不再管这个应用：它不再出现在侧栏、托盘菜单、MCP / Skills 的应用列，以及提示词和会话的应用下拉里，CC Switch 也不再读写它的配置文件、不再导入它的会话用量。已有的供应商、MCP 等数据都留着，它自己的配置文件保持原样；重新打开后恢复同步。在路由模式的应用会先切回直连。",
     "desktopHelp": "点击“安装”查看 Claude Desktop 的可用安装方式。CC Switch 通过它的配置文件接入。",
     "workbuddyHelp": "WorkBuddy 是桌面应用，不能在这里安装或升级，它会自己更新；CC Switch 通过所选版本的配置文件（~/.workbuddy/models.json 或国际版 ~/.workbuddy-ai/models.json）接入。",
     "agyDesktopHelp": "Antigravity 桌面应用会自行更新，不能在这里安装或卸载；它与 Antigravity CLI 共用 ~/.gemini/config 下的 MCP、Skills 和提示词配置，并在侧栏共用同一个 Antigravity 入口，是否显示由上方 Antigravity CLI 一行的开关控制。没有通过安装程序安装的版本（例如解压后直接运行）可能显示「未检测到」，不影响配置。",
+    "grokBuildDesktopHelp": "Grok Build Desktop 会自行更新，不能在这里安装或卸载；它和 Grok Build CLI 在侧栏共用同一个 Grok Build 入口，是否显示由上方 Grok Build 一行的开关控制。可以在授权中心切换它的登录账号，也可以在供应商里打开同步，把地址和 API Key 写进去；MCP 和插件会一起同步，Skills 和 CLI 共用一份。没有通过安装程序安装的版本可能显示「未检测到」，不影响配置。",
     "dshDesktopHelp": "DeepSeek Harness 桌面应用会自行更新（连同其自带的 dsh 命令行），不能在这里安装或卸载；它与 DeepSeek Harness CLI 共用 ~/.dsh 下的配置、MCP、Skills 和提示词，并在侧栏共用同一个 DeepSeek Harness 入口，是否显示由上方 DeepSeek Harness 一行的开关控制。没有通过安装程序安装的版本（例如解压后直接运行）可能显示「未检测到」，不影响配置。",
     "opencodeDesktopHelp": "OpenCode 桌面应用会自行更新（连同其自带的 opencode-cli 命令行），不能在这里安装或卸载；它与 OpenCode CLI 共用 ~/.config/opencode 下的配置、MCP、Skills 和提示词，并在侧栏共用同一个 OpenCode 入口，是否显示由上方 OpenCode 一行的开关控制。没有通过安装程序安装的版本（例如解压后直接运行）可能显示「未检测到」，不影响配置。",
     "zcodeHelp": "ZCode 是桌面应用，不能在这里安装或升级，由它自己更新。CC Switch 通过配置文件（~/.zcode/v2/provider_config.json）与它对接。",
@@ -3965,6 +4079,8 @@
     "installUpdateUnverified": "升级后无法核验 {{path}} 的安装状态。",
     "installVersionUnchanged": "{{path}} 仍显示版本 {{version}}。",
     "notRunnable": "无法运行",
+    "detectionFailed": "检测失败",
+    "detectionFailedHint": "无法确认安装状态。请重试，或完全退出应用后重新打开。",
     "installSourceUnknown": "来源未知",
     "desktopInstallation": "桌面应用",
     "detectedInstalled": "已安装",
@@ -4118,7 +4234,9 @@
       "routeAndUse": "开始路由并使用它",
       "agyStackNoteMembers": "另有 {{names}} 共 {{count}} 个模型，会以 ccs- 前缀出现在 Antigravity 的模型选择器里。",
       "agyStackNoteOtherProtocol": "{{names}} 和默认的那家协议不同，模型暂不发布，留在名单里。",
-      "agyLeaveStackNote": "以 ccs- 开头的聚合模型会从 Antigravity 的模型选择器里消失；聚合名单不会删，切回聚合模式就回来。正在用其中某个的话，要换回普通模型。"
+      "agyLeaveStackNote": "以 ccs- 开头的聚合模型会从 Antigravity 的模型选择器里消失；聚合名单不会删，切回聚合模式就回来。正在用其中某个的话，要换回普通模型。",
+      "needsRouteFeatureOff": "「路由」功能现在关着，继续会先打开它。",
+      "turnOnRouteAndUse": "打开路由并使用"
     },
     "help": {
       "title": "连接模式的区别",
@@ -4237,6 +4355,7 @@
     "failoverHelp": "这里调各应用的超时、重试和熔断。队列在各应用页的「路由」页签里管理。"
   },
   "quota": {
+    "percent": "{{value}}%",
     "tierShort": "{{label}} {{value}}%",
     "tierLeft": "{{labelSp}}剩余 {{value}}%",
     "tierUsedUp": "{{labelSp}}已用完",
@@ -4252,6 +4371,8 @@
     "failed": "额度查询失败",
     "reason": {
       "loginExpired": "登录已过期",
+      "codexLoginExpired": "Codex 登录已过期",
+      "codexLoginExpiredDetail": "这张卡用的是 Codex 自己的登录，和授权中心的账号分开。在 Codex 里发一条消息即可刷新；仍然过期就在 Codex 里重新登录（或运行 codex login）。也可以切换到授权中心账号对应的卡片",
       "tokenRefreshPending": "令牌待刷新",
       "geminiCliDiscontinued": "Google 已停止为个人账号提供 Gemini CLI 服务，请改用 Antigravity 或 API Key"
     },
@@ -4393,6 +4514,7 @@
     "deleteBodyApps": "会从 CC Switch 以及 {{apps}} 的配置文件里删除这一项，无法撤销。",
     "deleteBody": "会从 CC Switch 里删除这一项，无法撤销。",
     "toast": {
+      "authIgnored": "{{app}} 会忽略部分鉴权字段：{{ids}}",
       "written": "已写入 {{app}}",
       "rowAllOn": "{{id}} 已在全部 {{count}} 个应用启用",
       "rowAllOff": "{{id}} 已在所有应用关闭",
@@ -4510,6 +4632,8 @@
       "sseAsHttpBody": "{{apps}} 只支持 stdio 和 HTTP（Streamable HTTP），会把这个地址当作 HTTP 连接；服务端只支持 SSE 时会连不上。服务端也提供 Streamable HTTP 的话，建议改选 HTTP。",
       "sseRejectedTitle": "{{apps}} 不支持 SSE",
       "sseRejectedBody": "这些应用只支持 stdio 和 HTTP（Streamable HTTP），保存时会写入失败。请改选 HTTP，或取消勾选这些应用。",
+      "authIgnoredTitle": "{{apps}} 会忽略部分鉴权字段",
+      "authIgnoredBody": "{{fields}} 在那里不会生效，其余配置照常写入。服务器需要鉴权的话，请在该应用里登录，或配置静态 headers。",
       "meta": "说明与链接",
       "metaHint": "显示名、描述、标签、主页、文档",
       "displayName": "显示名",
@@ -4576,6 +4700,8 @@
     "piColumnTitle": "Pi 会读取 ~/.agents/skills，因此未勾选但存在该路径的 skills 仍直接可用",
     "piHelpTitle": "Pi 怎么算启用",
     "piHelp": "Pi 会读取 ~/.agents/skills，因此未勾选但存在该路径的 skills 仍直接可用。",
+    "stepcodeHelpTitle": "Step Code 实际会加载哪些技能",
+    "stepcodeHelp": "Step Code 还会读取 ~/.claude/skills 和 ~/.agents/skills，所以这里没勾选、但在这两个目录里的技能仍然可用。不想加载它们，可以在 ~/.stepcode/config.toml 顶部加一行：skills = [\"!**/.claude/skills/**\", \"!**/.agents/skills/**\"]。",
     "pop": {
       "onlyApp": "只看在 {{app}} 启用的",
       "showAll": "显示全部 Skill"
@@ -4818,14 +4944,16 @@
       "helpTitle": "{{service}} 账号怎么用",
       "copilotHelp": "用于 Claude Code、Claude Desktop、Codex 的 GitHub Copilot 预设，以及 Copilot CLI 官方登录绑定。没指定账号的供应商用「默认」账号。",
       "chatgptHelp": "用于 Claude Code、Claude Desktop 的 ChatGPT 预设，以及 Codex 官方登录绑定。没指定账号的供应商用「默认」账号。",
-      "xaiHelp": "用于 Claude Code、Claude Desktop、Codex 的 xAI 预设，以及 Grok Build 官方登录绑定。没指定账号的供应商用「默认」账号。",
+      "xaiHelp": "用于 Claude Code、Claude Desktop、Codex 的 xAI 预设，以及 Grok Build CLI 官方登录绑定。没指定账号的供应商用「默认」账号。",
       "agyHelp": "Antigravity 桌面端与 CLI（agy）共用的官方登录。同时只能登录一个号，「切换」会把选中的账号写进去并清理桌面端状态，重新打开后即生效。「添加账号」会通过 agy 在应用内获取登录链接并由你在浏览器完成授权（旧版 agy 会打开终端；没装 agy 但装了桌面端时，会打开桌面端让你在里面登录）。额度用 agy 自己的 /usage 查，只查得到当前登着的号，其他号显示切走前最后一次查到的。",
       "codebuddyHelp": "CodeBuddy 的官方登录（国内版、国际版都在这里）。要切换账号，在账号的「…」里选「切换 CodeBuddy 到这个账号」，或在供应商列表里添加绑定了它的「CodeBuddy 官方登录」卡。「添加账号」会打开终端运行 codebuddy，登录后这里自动收录；已登录时会先让 CodeBuddy 暂时退出原来的登录，放弃可恢复。令牌由 CodeBuddy 自己续期。",
       "qoderHelp": "{{app}} 的官方登录，国内版和国际版各有一套账号。要切换账号，在账号的「…」里选「切换 {{app}} 到这个账号」，或在供应商列表里添加绑定了它的官方卡。「添加账号」在浏览器里完成登录，不影响 {{app}} 现在登着的号。删除账号只移除 CC Switch 保存的登录信息，不会让 {{app}} 退出登录。",
       "workbuddyHelp": "{{app}} 桌面端的官方登录。CC Switch 不能替 {{app}} 登录，只能收录 {{app}} 当前登着的账号（整组登录文件的快照）。要切换账号，在账号的「…」里选「切换 {{app}} 到这个账号」，或在供应商列表里添加绑定了它的「WorkBuddy 官方登录」卡（同一时间只有一张在「已添加」）。快照只在这台电脑上有效，不会随云同步。",
       "claudeHelpTerminal": "Claude Code 的官方订阅账号（Pro / Max / Team）。设置里覆盖了 Claude 配置目录，切卡不会切换 Claude Code 的登录；在官方卡上选一个账号，再从卡片「打开终端」使用。",
       "claudeHelpWsl": "Claude Code 的官方订阅账号（Pro / Max / Team）。Claude 配置目录在 WSL 里时暂不支持，后续会跟进。",
-      "claudeHelp": "Claude Code 的官方订阅账号（Pro / Max / Team）。在 Claude 官方卡上选一个账号，切到这张卡后，Claude Code 的登录会实时换成这个号；想同时用几个号，从卡片「打开终端」。登录令牌只留在本机，不上传、不刷新、不登出。第一次切换会自动收进 Claude Code 现在登录的号；切号后 Remote Control 会断开，提示缓存要重建。"
+      "claudeHelp": "Claude Code 的官方订阅账号（Pro / Max / Team）。在 Claude 官方卡上选一个账号，切到这张卡后，Claude Code 的登录会实时换成这个号；想同时用几个号，从卡片「打开终端」。登录令牌只留在本机，不上传、不刷新、不登出。第一次切换会自动收进 Claude Code 现在登录的号；切号后 Remote Control 会断开，提示缓存要重建。",
+      "grokbuildDesktopHelp": "Grok Build Desktop 的官方登录，和 Grok Build CLI 的 xAI 账号各自独立。CC Switch 不能替它登录，只能收录它当前登着的账号。要切换账号，先关闭桌面端，再在账号的「…」里选「切换 Grok Build Desktop 到这个账号」，或在 Grok Build 官方卡上联动它。快照只在这台电脑上有效，不会随云同步。",
+      "stepcodeHelp": "Step Code 的官方 Step Plan 登录（国内站与海外站都在这里）。要切换账号，在账号的「…」里选「切换 Step Code 到这个账号」，或在供应商列表里启用绑定了它的「Step Plan（官方账号）」卡。「添加账号」会在浏览器里完成 OAuth 登录并自动收录。"
     },
     "addAccount": "添加账号",
     "accountMenu": "{{login}} 的更多操作",
@@ -4892,6 +5020,8 @@
       "pasteLabel": "授权代码或回调地址",
       "pasteSubmit": "提交",
       "pasteSubmitted": "已提交，正在完成登录…",
+      "loginVerificationRequired": "Google 要求先验证这个账号，重试也登不上。请在 Antigravity 桌面端登录它，或在终端运行 agy login 并打开它给出的链接，按提示完成验证，再回来点「收录当前账号」。",
+      "loginFailedDetail": "agy 报错：{{detail}}",
       "pendingNoteDesktop": "未检测到 agy CLI，已改用桌面端登录：请在 Antigravity 桌面端登录要添加的账号（当前登录不受影响），完成后这里会自动收录。同一个号重登不算新号，先在桌面端退出再登录。",
       "reopenTerminal": "重新打开终端",
       "openDesktop": "打开 Antigravity",
@@ -4989,6 +5119,29 @@
       "title": "自动查询额度",
       "description": "关掉后，官方账号的额度只在你点刷新时查询，打开授权中心、卡片定时刷新和悬停托盘都不会自动去查。"
     },
+    "grokbuildDesktop": {
+      "addedOn": "{{date}}收录",
+      "alreadyBody": "要添加另一个账号：先关闭 Grok Build Desktop，再点「登录另一个账号」（只清除这台电脑上的登录，不会在服务器端登出），在重新打开的桌面端里登录，然后回到这里点「添加账号」。",
+      "alreadyTitle": "当前登录的账号已在列表里（副本已更新）",
+      "empty": "还没有 Grok Build Desktop 账号。先在桌面端登录，再点「添加账号」收录当前登录。",
+      "importNow": "收录",
+      "localOnly": "快照只在这台电脑上有效（令牌受本机系统密钥保护），不会随云同步。",
+      "notImportedTitle": "桌面端当前登着 {{login}}，还没收录到这里。",
+      "openApp": "打开 Grok Build Desktop",
+      "prepareNewLogin": "登录另一个账号",
+      "preparedNewLogin": "已收录当前账号，并清除了桌面端在这台电脑上的登录。请在 Grok Build Desktop 里登录另一个账号，再回到这里点「添加账号」。",
+      "removeNote": "只删除 CC Switch 里的快照，不会让 Grok Build Desktop 退出登录。",
+      "runningBody": "切换账号或登录另一个账号前，请先手动关闭 Grok Build Desktop 后再重试，否则桌面端退出时会写回旧登录。",
+      "runningTitle": "Grok Build Desktop 正在运行",
+      "signedOutBody": "在 Grok Build Desktop 里登录后，回到这里点「添加账号」收录。",
+      "signedOutTitle": "Grok Build Desktop 当前没有登录",
+      "statusLoadFailed": "无法读取 Grok Build Desktop 账号，请重试。",
+      "unrecognizedBody": "当前会话暂无法识别身份，切换账号前会自动将它原样暂存以免丢失。",
+      "unrecognizedTitle": "认不出 Grok Build Desktop 当前登录的账号",
+      "switched": "已切换 Grok Build Desktop 账号，重新打开桌面端后生效。",
+      "notInstalledTitle": "未检测到 Grok Build Desktop",
+      "notInstalledBody": "没有在这台电脑上找到它的安装或登录记录。安装并登录后，回到这里点「添加账号」。"
+    },
     "sections": {
       "button": "管理分组",
       "title": "显示的服务",
@@ -4997,6 +5150,22 @@
       "dragHandle": "拖动调整 {{service}} 顺序",
       "toggleLabel": "显示 {{service}}",
       "allHidden": "所有服务分组已隐藏，可在右上角「管理分组」中重新开启。"
+    },
+    "stepcode": {
+      "regionLabel": "Step Plan 区域",
+      "regionCn": "Step Plan 国内",
+      "regionOversea": "Step Plan 海外",
+      "expiredNote": "登录已过期，需要重新登录",
+      "imported": "已收录 {{login}}。",
+      "uncollected": "Step Code 当前登着 {{login}}，还没收录到这里。",
+      "importCurrent": "收录当前账号",
+      "platformSignIn": "Step Code 当前使用 Step Platform 或 API Key 登录。切换到已保存的 Step Plan 账号前，请先在 Step Code 退出登录。",
+      "invalid": "CC Switch 无法读取或识别 Step Code 的登录凭据。切换账号前，请先在 Step Code 检查登录状态。",
+      "statusLoadFailed": "无法读取 Step Code 账号，请重试。",
+      "empty": "还没有 Step Code 账号。点「添加账号」登录，或收录 Step Code 当前登录的号。",
+      "current": "Step Code 在用",
+      "removeNote": "只删除 CC Switch 里的副本，不会让 Step Code 退出登录。",
+      "localOnly": "账号副本只保存在这台电脑上，不会随云同步，换电脑后需要重新收录。"
     }
   },
   "kimi": {
@@ -5110,9 +5279,9 @@
       "statusLoading": "正在读取账号…",
       "expired": "这个账号的登录已过期，请在授权中心重新登录后再添加",
       "adding": "正在添加…",
-      "added": "已添加 {{name}}，CodeBuddy 已登录这个账号。正在运行的 CodeBuddy 会自动换过去，新开的也会用它。",
+      "added": "已添加 {{name}}，CodeBuddy 已登录这个账号，正在运行的 CodeBuddy 会自动换过去。国内版和国际版互切前要先退出 CodeBuddy；如果刚才没退出，请退出后切到另一个账号，再切回来。",
       "addFailed": "添加失败：{{error}}",
-      "switched": "CodeBuddy 已切换到 {{name}}。正在运行的 CodeBuddy 会自动换过去，新开的也会用它。",
+      "switched": "CodeBuddy 已切换到 {{name}}，正在运行的 CodeBuddy 会自动换过去。国内版和国际版互切前要先退出 CodeBuddy；如果刚才没退出，请退出后切到另一个账号，再切回来。",
       "switchFailed": "切换失败：{{error}}",
       "removeHint": "CodeBuddy 同时只能登录一个账号，添加另一张官方卡即可切换",
       "accountRemoved": "该账号已从授权中心移除",
@@ -5249,6 +5418,46 @@
       "collectFirst": "Qoder 现在登着还没收录的 {{name}}，切换会覆盖它的登录。请先在授权中心收录。",
       "removeHint": "Qoder 同时只能登录一个账号，添加另一张官方卡即可切换",
       "statusLoading": "正在读取账号…"
+    }
+  },
+  "stepcode": {
+    "empty": {
+      "title": "还没有添加 API Key 供应商",
+      "description": "点击右上角 +，从预设或自定义配置添加供应商。"
+    },
+    "provider": {
+      "enabled": "已在 Step Code 中启用",
+      "enableFailed": "无法在 Step Code 中启用此供应商",
+      "removed": "已从 Step Code 移除"
+    },
+    "current": {
+      "readFailed": "无法读取 Step Code 供应商配置",
+      "stateUnavailableHint": "CC Switch 读取到 Step Code 供应商配置前，供应商变更已暂时禁用。"
+    },
+    "errors": {
+      "fileTooLarge": "Step Code 配置超过 1 MiB 大小限制。",
+      "externalChange": "Step Code 配置已被其他程序修改，请刷新后重试。",
+      "invalidMcp": "Step Code MCP TOML 格式无效，请检查 ~/.stepcode/config.toml 中的 [mcp_servers]。",
+      "invalidJson": "Step Code models.json 无效，根节点和 providers 必须为 JSON 对象。",
+      "invalidProvider": "Step Code 供应商配置无效，请检查必填字段、API 格式和字段类型。",
+      "duplicateProvider": "此 Step Code 供应商标识已存在。",
+      "reservedStepKey": "「step」为 Step Code 内置供应商保留标识，请换一个供应商标识。",
+      "unavailableDefaultModel": "这个模型 ID 会让 Step Code 使用内置账号。请选择其他默认模型。",
+      "renameProvider": "Step Code 供应商标识不能重命名。",
+      "providerMissing": "此 Step Code 供应商已不在保存的列表中。"
+    },
+    "official": {
+      "presetName": "Step Plan（官方账号）",
+      "accountDeleted": "该账号已从授权中心移除",
+      "accountDeletedChip": "账号已删除",
+      "unbound": "未绑定官方账号，请前往授权中心登录",
+      "statusLoading": "正在读取账号…",
+      "expired": "这个账号的登录已过期，请在授权中心重新登录后再启用",
+      "switching": "正在切换…",
+      "switched": "Step Code 已切换到 {{name}}。",
+      "switchFailed": "切换失败：{{error}}",
+      "removeHint": "Step Code 同时只能登录一个 Step Plan 账号，切换到其他卡片即可更换",
+      "noSubscription": "暂无 Step Plan 额度"
     }
   }
 }

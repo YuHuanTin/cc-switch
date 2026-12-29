@@ -416,8 +416,8 @@ pub struct RequestLogDetail {
 ///
 /// 不需要 provider_name 时（如 backfill）SELECT `NULL AS provider_name` 占位即可。
 fn row_to_request_log_detail(row: &rusqlite::Row<'_>) -> rusqlite::Result<RequestLogDetail> {
-    Ok(with_agy_model_effort(with_legacy_pricing_tier(
-        RequestLogDetail {
+    Ok(with_codex_persistent_effort(with_agy_model_effort(
+        with_legacy_pricing_tier(RequestLogDetail {
             request_id: row.get(0)?,
             provider_id: row.get(1)?,
             provider_name: row.get(2)?,
@@ -449,7 +449,7 @@ fn row_to_request_log_detail(row: &rusqlite::Row<'_>) -> rusqlite::Result<Reques
             fresh_input_tokens: row.get::<_, i64>(26)? as u32,
             reasoning_effort: row.get(27)?,
             pricing_tier: row.get(28)?,
-        },
+        }),
     )))
 }
 
@@ -485,6 +485,15 @@ fn with_legacy_pricing_tier(mut detail: RequestLogDetail) -> RequestLogDetail {
             detail.input_tokens,
         )
         .map(str::to_string);
+    }
+    detail
+}
+
+/// Codex 的持续模式（persistent）发给上游时写成 `disabled`，路由记下的是这个值；会话日志里仍是
+/// `persistent`。显示时换回用户选的档位，历史行也一起生效。
+fn with_codex_persistent_effort(mut detail: RequestLogDetail) -> RequestLogDetail {
+    if detail.app_type == "codex" && detail.reasoning_effort.as_deref() == Some("disabled") {
+        detail.reasoning_effort = Some("persistent".to_string());
     }
     detail
 }
@@ -530,6 +539,7 @@ fn provider_name_coalesce(log_alias: &str, provider_alias: &str) -> String {
          WHEN '_gemini_session' THEN 'Gemini (Session)' \
          WHEN '_opencode_session' THEN 'OpenCode (Session)' \
          WHEN '_grok_session' THEN 'Grok Build (Session)' \
+         WHEN '_grok_desktop_session' THEN 'Grok Build Desktop' \
          WHEN '_agy_session' THEN 'Antigravity (Session)' \
          WHEN '_kimi_session' THEN 'Kimi Code (Session)' \
          WHEN '_copilot_session' THEN 'Copilot CLI (Session)' \
@@ -544,6 +554,7 @@ fn provider_name_coalesce(log_alias: &str, provider_alias: &str) -> String {
          WHEN '_pi_session' THEN 'Pi (Session)' \
          WHEN '_zcode_session' THEN 'ZCode (Session)' \
          WHEN '_omp_session' THEN 'Oh My Pi (Session)' \
+         WHEN '_stepcode_session' THEN 'Step Code (Session)' \
          ELSE {log_alias}.provider_id END)"
     )
 }
@@ -1338,6 +1349,41 @@ fn local_day_start_rfc3339(day: NaiveDate) -> String {
     local_midnight.to_rfc3339()
 }
 
+/// 请求日志列表与导出共用的 WHERE 条件（按绑定顺序）。
+fn build_request_log_conditions(
+    log_conn: &Connection,
+    pricing_conn: &Connection,
+    filters: &LogFilters,
+) -> Result<SqlWhere, AppError> {
+    let filter = UsageFilter {
+        app_type: filters.app_type.as_deref(),
+        provider_name: filters.provider_name.as_deref(),
+        model: filters.model.as_deref(),
+        pricing: OnceCell::new(),
+    };
+    let mut conditions = SqlWhere::default();
+    conditions.push_condition(effective_usage_log_filter_for_range(
+        log_conn,
+        "l",
+        filters.start_date,
+        filters.end_date,
+    )?);
+    // 应用仅过滤口径折叠 claude-desktop→claude；行投影仍返回原始 app_type，
+    // 详情面板据此展示真实入口（路由接管账单审计需要）。Provider/模型与 Dashboard
+    // 顶部下拉筛选同口径（会话占位行如 "Claude (Session)" 也能命中）。
+    filter.push_to(pricing_conn, &mut conditions, "l", "p")?;
+    if let Some(status) = filters.status_code {
+        conditions.push("l.status_code = ?", status as i64);
+    }
+    if let Some(start) = filters.start_date {
+        conditions.push("l.created_at >= ?", start);
+    }
+    if let Some(end) = filters.end_date {
+        conditions.push("l.created_at <= ?", end);
+    }
+    Ok(conditions)
+}
+
 impl Database {
     /// 获取使用量汇总
     pub fn get_usage_summary(
@@ -1706,17 +1752,52 @@ impl Database {
             return Ok(stats);
         }
 
+        Self::calendar_day_stats_on_conn(&conn, &pricing_conn, &filter, start_ts, end_ts)
+    }
+
+    /// 按自然日汇总，导出的每日统计用。和 [`Self::get_daily_trends`] 不同：范围不超过
+    /// 24 小时也按天出、也读日聚合，所以明细已被清理的单日不会变成 0。
+    pub fn get_calendar_day_stats(
+        &self,
+        start_ts: i64,
+        end_ts: i64,
+        app_type: Option<&str>,
+        provider_name: Option<&str>,
+        model: Option<&str>,
+    ) -> Result<Vec<DailyStats>, AppError> {
+        if start_ts > end_ts {
+            return Ok(Vec::new());
+        }
+        self.refresh_provider_catalog_cache()?;
+        let pricing_conn = lock_conn!(self.conn);
+        let conn = lock_logs_conn!(self.logs_conn);
+        let filter = UsageFilter {
+            app_type,
+            provider_name,
+            model,
+            pricing: OnceCell::new(),
+        };
+        Self::calendar_day_stats_on_conn(&conn, &pricing_conn, &filter, start_ts, end_ts)
+    }
+
+    fn calendar_day_stats_on_conn(
+        conn: &Connection,
+        pricing_conn: &Connection,
+        filter: &UsageFilter<'_>,
+        start_ts: i64,
+        end_ts: i64,
+    ) -> Result<Vec<DailyStats>, AppError> {
         let start_day = local_datetime_from_timestamp(start_ts)?.date_naive();
         let end_day = local_datetime_from_timestamp(end_ts)?.date_naive();
         let bucket_count = (end_day.signed_duration_since(start_day).num_days() + 1) as usize;
 
         let mut extra = SqlWhere::default();
-        filter.push_to(&pricing_conn, &mut extra, "l", "p")?;
+        filter.push_to(pricing_conn, &mut extra, "l", "p")?;
         let (extra_filter, extra_params) = extra.into_and();
         let detail_join = filter.join("l", "p");
 
         let effective_filter =
-            effective_usage_log_filter_for_range(&conn, "l", Some(start_ts), Some(end_ts))?;
+            effective_usage_log_filter_for_range(conn, "l", Some(start_ts), Some(end_ts))?;
         let fresh_input = fresh_input_sql("l");
         let detail_sql = format!(
             "SELECT
@@ -1769,7 +1850,7 @@ impl Database {
 
         let rollup_bounds = compute_rollup_date_bounds(Some(start_ts), Some(end_ts))?;
         let (rollup_where, rollup_params) = filter
-            .rollup_where(&pricing_conn, &rollup_bounds)?
+            .rollup_where(pricing_conn, &rollup_bounds)?
             .into_where();
         let rollup_join = filter.join("r", "p2");
 
@@ -2304,32 +2385,7 @@ impl Database {
         let pricing_conn = lock_conn!(self.conn);
         let conn = lock_logs_conn!(self.logs_conn);
 
-        let filter = UsageFilter {
-            app_type: filters.app_type.as_deref(),
-            provider_name: filters.provider_name.as_deref(),
-            model: filters.model.as_deref(),
-            pricing: OnceCell::new(),
-        };
-        let mut conditions = SqlWhere::default();
-        conditions.push_condition(effective_usage_log_filter_for_range(
-            &conn,
-            "l",
-            filters.start_date,
-            filters.end_date,
-        )?);
-        // 应用仅过滤口径折叠 claude-desktop→claude；行投影仍返回原始 app_type，
-        // 详情面板据此展示真实入口（路由接管账单审计需要）。Provider/模型与 Dashboard
-        // 顶部下拉筛选同口径（会话占位行如 "Claude (Session)" 也能命中）。
-        filter.push_to(&pricing_conn, &mut conditions, "l", "p")?;
-        if let Some(status) = filters.status_code {
-            conditions.push("l.status_code = ?", status as i64);
-        }
-        if let Some(start) = filters.start_date {
-            conditions.push("l.created_at >= ?", start);
-        }
-        if let Some(end) = filters.end_date {
-            conditions.push("l.created_at <= ?", end);
-        }
+        let conditions = build_request_log_conditions(&conn, &pricing_conn, filters)?;
         let (where_clause, mut params) = conditions.into_where();
 
         // 获取总数
@@ -2401,6 +2457,88 @@ impl Database {
             page,
             page_size,
         })
+    }
+
+    /// 导出用的请求日志总数（不分页，不走 30 秒列表总数缓存）。
+    pub fn count_request_logs_for_export(&self, filters: &LogFilters) -> Result<u64, AppError> {
+        self.refresh_provider_catalog_cache()?;
+        let pricing_conn = lock_conn!(self.conn);
+        let conn = lock_logs_conn!(self.logs_conn);
+        let conditions = build_request_log_conditions(&conn, &pricing_conn, filters)?;
+        let (where_clause, params) = conditions.into_where();
+        let sql = format!(
+            "SELECT COUNT(*) FROM proxy_request_logs l
+             LEFT JOIN provider_catalog_cache p ON l.provider_id = p.provider_id AND l.app_type = p.app_type
+             {where_clause}"
+        );
+        let refs: Vec<&dyn rusqlite::ToSql> = params.iter().map(|p| p.as_ref()).collect();
+        let total: i64 = conn.query_row(&sql, refs.as_slice(), |row| row.get(0))?;
+        Ok(total.max(0) as u64)
+    }
+
+    /// 逐行遍历导出用的请求日志（不分页、不写库）。
+    ///
+    /// 与 [`Self::get_request_logs`] 共用筛选、跨源去重与字段投影，保持导出与页面
+    /// 同口径；但**不**调用会回填并写库的 `maybe_backfill_log_costs`，导出保持只读。
+    pub fn visit_request_logs_for_export<F>(
+        &self,
+        filters: &LogFilters,
+        mut visitor: F,
+    ) -> Result<u64, AppError>
+    where
+        F: FnMut(RequestLogDetail) -> Result<(), AppError>,
+    {
+        const BATCH_SIZE: usize = 1_000;
+        self.refresh_provider_catalog_cache()?;
+        // 跨源去重要扫一遍整个范围，所以只在取编号时做一次；之后按主键分批取明细。
+        // 每批取完立刻释放全局连接锁，在锁外完成格式化与写盘。
+        let request_ids: Vec<String> = {
+            let pricing_conn = lock_conn!(self.conn);
+            let conn = lock_logs_conn!(self.logs_conn);
+            let (where_clause, params) =
+                build_request_log_conditions(&conn, &pricing_conn, filters)?.into_where();
+            let mut stmt = conn.prepare(&format!(
+                "SELECT l.request_id FROM proxy_request_logs l
+                 LEFT JOIN provider_catalog_cache p ON l.provider_id = p.provider_id AND l.app_type = p.app_type
+                 {where_clause}
+                 ORDER BY l.created_at DESC, l.request_id DESC"
+            ))?;
+            let refs: Vec<&dyn rusqlite::ToSql> = params.iter().map(|p| p.as_ref()).collect();
+            let rows = stmt.query_map(refs.as_slice(), |row| row.get(0))?;
+            rows.collect::<Result<_, _>>()?
+        };
+        let pname = provider_name_coalesce("l", "p");
+        let fresh_input = fresh_input_sql("l");
+        let batch_sql = format!(
+            "SELECT l.request_id, l.provider_id, {pname} as provider_name, l.app_type, l.model,
+                    l.request_model, l.cost_multiplier,
+                    l.input_tokens, l.output_tokens, l.cache_read_tokens, l.cache_creation_tokens,
+                    l.input_cost_usd, l.output_cost_usd, l.cache_read_cost_usd, l.cache_creation_cost_usd, l.total_cost_usd,
+                    l.is_streaming, l.latency_ms, l.first_token_ms, l.duration_ms,
+                    l.status_code, l.error_message, l.created_at, l.data_source, l.pricing_model,
+                    l.input_token_semantics, {fresh_input} AS fresh_input_tokens,
+                    l.reasoning_effort, l.pricing_tier
+             FROM proxy_request_logs l
+             LEFT JOIN provider_catalog_cache p ON l.provider_id = p.provider_id AND l.app_type = p.app_type
+             WHERE l.request_id IN (SELECT value FROM json_each(?1))
+             ORDER BY l.created_at DESC, l.request_id DESC"
+        );
+        let mut count = 0u64;
+        for ids in request_ids.chunks(BATCH_SIZE) {
+            let ids = serde_json::to_string(ids)
+                .map_err(|error| AppError::Database(format!("序列化请求编号失败: {error}")))?;
+            let batch: Vec<RequestLogDetail> = {
+                let conn = lock_logs_conn!(self.logs_conn);
+                let mut stmt = conn.prepare_cached(&batch_sql)?;
+                let rows = stmt.query_map([ids], row_to_request_log_detail)?;
+                rows.collect::<Result<_, _>>()?
+            };
+            for log in batch {
+                visitor(log)?;
+                count += 1;
+            }
+        }
+        Ok(count)
     }
 
     /// 获取单个请求详情
@@ -2591,8 +2729,24 @@ impl Database {
         if !has_config_tables {
             return Ok(());
         }
+        Self::apply_session_peak_pricing_on_conns(
+            conn, conn, request_id, model, provider, started_at,
+        )
+    }
+
+    pub(crate) fn apply_session_peak_pricing_on_conns(
+        log_conn: &Connection,
+        pricing_conn: &Connection,
+        request_id: &str,
+        model: &str,
+        provider: Option<&str>,
+        started_at: Option<i64>,
+    ) -> Result<(), AppError> {
+        if !peak_pricing::has_peak_hours(model) {
+            return Ok(());
+        }
         let fresh_input = fresh_input_sql("");
-        let log = conn
+        let log = log_conn
             .prepare_cached(&format!(
                 "SELECT {} FROM proxy_request_logs
                  WHERE request_id = ?1 AND data_source <> 'proxy'",
@@ -2609,8 +2763,13 @@ impl Database {
                 let started_at =
                     started_at.unwrap_or(log.created_at - (log.latency_ms / 1000) as i64);
                 let provider = provider.unwrap_or(&log.provider_id);
-                match peak_pricing::session_tier(conn, &log.app_type, provider, model, started_at)?
-                {
+                match peak_pricing::session_tier(
+                    pricing_conn,
+                    &log.app_type,
+                    provider,
+                    model,
+                    started_at,
+                )? {
                     Some(tier) => tier,
                     None => return Ok(()),
                 }
@@ -2620,8 +2779,39 @@ impl Database {
         let multiplier = rust_decimal::Decimal::from_str(&log.cost_multiplier)
             .unwrap_or(rust_decimal::Decimal::ONE);
         // 查不到价格也要记下档位：以后补上价格，回填按它重算
-        Self::reprice_log(conn, &mut log, multiplier, &mut HashMap::new())?;
-        Self::store_log_costs(conn, &log)
+        Self::reprice_log(pricing_conn, &mut log, multiplier, &mut HashMap::new())?;
+        Self::store_log_costs(log_conn, &log)
+    }
+
+    /// 会话日志里先按 unknown 入库、后来才查到模型的一行：按这个模型补算费用，分峰谷的
+    /// 供应商同时记下档位。客户端自己报了费用的行不要调。
+    pub(crate) fn price_recovered_session_log(
+        log_conn: &Connection,
+        pricing_conn: &Connection,
+        request_id: &str,
+        model: &str,
+        started_at: i64,
+    ) -> Result<(), AppError> {
+        Self::apply_session_peak_pricing_on_conns(
+            log_conn,
+            pricing_conn,
+            request_id,
+            model,
+            None,
+            Some(started_at),
+        )?;
+        let fresh_input = fresh_input_sql("");
+        let log = log_conn
+            .prepare_cached(&format!(
+                "SELECT {} FROM proxy_request_logs WHERE request_id = ?1",
+                backfill_columns(&fresh_input)
+            ))?
+            .query_row([request_id], row_to_request_log_detail)
+            .optional()?;
+        if let Some(mut log) = log {
+            Self::maybe_backfill_log_costs(log_conn, pricing_conn, &mut log, &mut HashMap::new())?;
+        }
+        Ok(())
     }
 
     /// 按价格表和这一行的档位重算五项费用，写进 `log`；查不到价格返回 `None`。
@@ -2922,6 +3112,18 @@ fn lookup_model_pricing(
         }
     }
 
+    // Volcengine / BytePlus spell version dots as dashes (`kimi-k3-2-flash`,
+    // `glm-5-4-261123`). Last, so rows stored under the dashed spelling (imported from
+    // models.dev or added by hand) keep pricing whatever they already match; exact-only,
+    // so a missing dotted row never borrows a sibling's price.
+    for candidate in &candidates {
+        if let Some(dotted) = dashed_version_dot(&candidate.model_id) {
+            if let Some(row) = conn.exact(&dotted)? {
+                return Ok(Some(row));
+            }
+        }
+    }
+
     Ok(None)
 }
 
@@ -2941,8 +3143,10 @@ fn log_pricing_scope_matches(
     .flatten()
     .any(|field| {
         model_pricing_candidates(field).iter().any(|candidate| {
+            let dotted = dashed_version_dot(&candidate.model_id);
             target_candidates.iter().any(|target| {
                 target.model_id == candidate.model_id
+                    || dotted.as_deref() == Some(target.model_id.as_str())
                     || (candidate.allow_prefix_match
                         && should_try_pricing_prefix_match(&candidate.model_id)
                         && target
@@ -3533,6 +3737,29 @@ fn fireworks_version_dots(model_id: &str) -> Option<String> {
         })
         .collect();
     changed.then_some(dotted)
+}
+
+/// `kimi-k3-2-flash` -> `kimi-k3.2-flash`: the first dash between a one- or two-digit
+/// major version and a single-digit minor version, so snapshot suffixes (`-0731`,
+/// `-261123`) and sizes (`-27b`) stay as they are. Skips `claude-*`, whose official IDs use
+/// dashes, and `gpt-*`, whose Codex surcharges are keyed on the dotted name: pricing the
+/// dashed one would store a cost without them, and backfill only revisits zero-cost rows.
+fn dashed_version_dot(model_id: &str) -> Option<String> {
+    if model_id.contains("claude-") || model_id.contains("gpt-") {
+        return None;
+    }
+    let bytes = model_id.as_bytes();
+    let (at, _) = model_id.match_indices('-').find(|&(at, _)| {
+        let major_digits = bytes[..at]
+            .iter()
+            .rev()
+            .take_while(|b| b.is_ascii_digit())
+            .count();
+        matches!(major_digits, 1 | 2)
+            && bytes.get(at + 1).is_some_and(u8::is_ascii_digit)
+            && bytes.get(at + 2).is_none_or(|b| *b == b'-')
+    })?;
+    Some(format!("{}.{}", &model_id[..at], &model_id[at + 1..]))
 }
 
 fn strip_claude_thinking_suffix(model_id: &str) -> Option<String> {

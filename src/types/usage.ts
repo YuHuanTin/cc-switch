@@ -44,6 +44,15 @@ export interface SessionSyncResult {
   errors: string[];
 }
 
+/** 用量设置里「Grok Build Desktop 用量」一行的状态 */
+export interface GrokDesktopUsageStatus {
+  /** 本机有桌面端，且 Grok Build 和用量统计都没有停用；为 false 时整行不显示 */
+  available: boolean;
+  enabled: boolean;
+  /** ~/.cursor/hooks.json 读不懂，装不上 */
+  blocked: boolean;
+}
+
 export interface PaginatedLogs {
   data: RequestLog[];
   total: number;
@@ -179,6 +188,17 @@ export interface LogFilters {
   endDate?: number;
 }
 
+export type UsageExportFormat = "xlsx" | "csv";
+
+export type UsageExportScope = "filtered" | "all";
+
+export interface UsageExportResult {
+  filePath: string;
+  format: UsageExportFormat;
+  /** 实际写入文件的请求日志条数（不受页面分页限制） */
+  recordCount: number;
+}
+
 /**
  * Dashboard 顶栏的全局筛选维度，作用于 Hero / 趋势图 / 三个统计 Tab。
  *
@@ -244,7 +264,8 @@ export type AppType =
   | "workbuddy"
   | "codebuddy"
   | "zcode"
-  | "qoder";
+  | "qoder"
+  | "stepcode";
 
 export type AppTypeFilter = "all" | AppType;
 
@@ -265,6 +286,7 @@ export const KNOWN_APP_TYPES: ReadonlyArray<AppType> = [
   "codebuddy",
   "zcode",
   "qoder",
+  "stepcode",
 ];
 
 const NO_CACHE_WRITE_APP_TYPES: ReadonlySet<string> = new Set([
@@ -277,12 +299,12 @@ export function omitsCacheWrites(appType: string): boolean {
   return NO_CACHE_WRITE_APP_TYPES.has(appType);
 }
 
-// Sessions for `pi`, `omp`, `mcode`, `kimi`, `workbuddy` and `codebuddy` can
-// mix providers/APIs with inconsistent cache-write reporting, while the
-// dashboard aggregates only by app type. Treat cache-write coverage as partial.
+// These apps can mix providers that report cache writes inconsistently.
+// The dashboard groups sessions by app, so coverage is partial.
 const PARTIAL_CACHE_WRITE_APP_TYPES: ReadonlySet<string> = new Set([
   "pi",
   "omp",
+  "stepcode",
   "mcode",
   "kimi",
   "workbuddy",

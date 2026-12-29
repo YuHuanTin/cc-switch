@@ -40,7 +40,7 @@
   "firstRunNotice": {
     "title": "Welcome to CC Switch",
     "bodyDefault": "CC Switch lets you switch providers for Claude Code, Codex, Gemini CLI, and other AI coding tools in one click, while managing shared MCP servers, Skills, plugins, and sessions.",
-    "bodyBackup": "If you already had these tools configured, CC Switch has automatically saved your existing setup as a provider named “default” so none of your configuration is lost.",
+    "bodyBackup": "If you already had these tools configured, CC Switch automatically saves your existing setup as a provider named “default” so none of your configuration is lost.",
     "bodyOfficial": "An “Official” preset is also included so you can jump back to official defaults any time. Switching only changes the endpoint, key, and model—your other settings in the config file stay as they are—so feel free to switch back and forth."
   },
   "tutorial": {
@@ -86,7 +86,7 @@
     },
     "appsPage": {
       "title": "Manage apps & sidebar",
-      "body": "Detect, install, and update supported CLI tools here. Use the switches on the right to control sidebar visibility, and drag installed rows to reorder them.",
+      "body": "Detect, install, and update supported CLI tools here. The switches on the right turn apps on or off: an app that is off leaves the sidebar and tray, and CC Switch stops reading and writing its config. Drag installed rows to reorder them.",
       "callout": "Use the top-right actions to check for tool updates, diagnose install conflicts, or copy manual install and uninstall commands."
     },
     "usage": {
@@ -98,6 +98,38 @@
       "title": "Accounts & subscriptions",
       "body": "Manage sign-ins and subscription quotas for Claude, GitHub Copilot, ChatGPT, xAI, Kimi, DeepSeek, and more in one place.",
       "callout": "Turn off auto-open browser to copy login links for separate browser profiles, or use Refresh all in the header to update every account's quota."
+    },
+    "setup": {
+      "appsTitle": "Apps to manage",
+      "appsBody": "This sidebar list shows the apps CC Switch manages. Select one to see its providers on the right. Check the ones you use: the rest stay hidden, and CC Switch doesn't read or write their config.",
+      "appsCallout": "You can change this anytime on the Apps page. Skipping the tutorial at this step turns on every app and feature.",
+      "featuresTitle": "Features to turn on",
+      "featuresBody": "These entries lower in the sidebar are features your apps share. Turn off what you don't need: its entry is hidden, and CC Switch stops reading and writing app files for it (for Accounts, only the entry is hidden).",
+      "featuresCallout": "You can change this anytime in Settings → General. Skipping the tutorial at this step keeps the apps you just chose and turns on every feature.",
+      "installed": "Installed",
+      "detecting": "Looking for installed apps…",
+      "noneDetected": "No installed apps were found, so all are checked. Keep only the ones you use.",
+      "showOthers": "Show other apps ({{count}})",
+      "allFeatures": "Select all",
+      "providersOnly": "Switching providers only",
+      "providersOnlyLeaves": "“{{action}}” also turns routing off, which returns the apps using it to direct.",
+      "modesBody": "Some apps let you switch how requests are sent at the top of the page. Uncheck Routing or Aggregation if you don't need them. You can change this anytime in Settings → General.",
+      "modesCallout": "Skipping the tutorial at this step keeps the apps and features you already chose.",
+      "providersPending": "This app has no providers yet. When you finish the tutorial and save, CC Switch imports the setup your apps already have as provider cards. Then click Switch or Add on the right of a card to use it.",
+      "finishCallout": "The apps, features and connection modes you chose take effect once you save.",
+      "finish": "Save and get started",
+      "failed": "Failed to save the initial setup",
+      "featureDesc": {
+        "mcp": "Imports the MCP servers your apps already have, then manages and syncs them across apps.",
+        "skills": "Installs and manages Skills and syncs them to each app's skills folder.",
+        "prompts": "Manages each app's prompt file (such as CLAUDE.md or AGENTS.md).",
+        "plugins": "Installs and turns on or off each app's official plugins.",
+        "sessions": "Browses, searches and resumes past sessions of your apps.",
+        "auth": "Signs in to and manages official accounts. Not needed if you only use API keys.",
+        "usage": "Counts token usage and cost from session logs.",
+        "routing": "Sends requests through this computer, with failover and format conversion. Some providers need it.",
+        "stack": "Puts models from several providers in the client's model list. Needs Routing."
+      }
     }
   },
   "apiKeyInput": {
@@ -243,7 +275,8 @@
         "displayName": "Display name",
         "limitsHelp": "agy only knows the context window of Gemini, GPT and Claude models. Other models (such as DeepSeek, Kimi or Qwen) need a context window, or every agy turn fails; with a context window alone they get 4096 output tokens. Set the context window together with the output limit, at least twice as large. Picking a model from the list fills in the known values.",
         "effortVariants": "Reasoning Levels",
-        "effortVariantsHelp": "The levels you pick become thinking options you can switch between in agy's model menu. They take effect in Routing and Aggregation mode. When connecting directly, only Gemini 4 (Argon, Carbon, Hydrogen, Neon) supports them: xhigh only for Hydrogen and Neon on the Gemini native protocol, and max not at all. Picking a model from the list fills them in.",
+        "effortVariantsHelp": "The levels you pick become thinking options you can switch between in agy's model menu. They take effect in Routing and Aggregation mode. Direct connections support levels only for Gemini 4 (Argon, Carbon, Hydrogen, Neon), gemini-helium and gemini-3.8-flash. xhigh requires the native Gemini protocol and is available only for Hydrogen, Neon and Helium. Direct connections do not support max. Picking a model from the list fills them in.",
+        "effortHeliumIdHint": "For direct connections, use gemini-helium to switch thinking levels.",
         "imageInput": "Supports image input",
         "imageInputHelp": "agy only lets models whose ID contains gemini, claude or gpt read images; other models fail with \"not supported by the current model\". Turn this on if the upstream model can see images. It turns on automatically when you pick a model from the list that is known to see images.",
         "imageInputGenaiOnly": "With the OpenAI-compatible protocol agy does not send images upstream, so this switch only works with the Gemini native protocol.",
@@ -287,6 +320,14 @@
       },
       "grokAccount": {
         "xaiAccount": "xAI account"
+      },
+      "grokDesktopAccount": {
+        "default": "Don't link the desktop app",
+        "defaultDescription": "Keep the desktop app's sign-in when switching to this card",
+        "help": "Switching to this card also switches Grok Build Desktop to the selected account. Close the desktop app before switching.",
+        "label": "Linked Grok Build Desktop account",
+        "manage": "Manage Grok Build Desktop accounts",
+        "cardHint": "Desktop: {{account}}"
       },
       "officialManaged": {
         "addDescription": "Official accounts are configured and managed centrally in the Auth Center. Each added account automatically appears as an individual card on the provider page for quick switching.",
@@ -359,7 +400,7 @@
     "switchSuccess": "Switch successful!",
     "codexRestartRequired": "Switched successfully. Restart the client to apply changes.",
     "geminiRestartRequired": "Switched successfully. Restart Gemini CLI to apply changes.",
-    "grokBuildRestartRequired": "Switched successfully. Restart Grok Build to apply changes.",
+    "grokBuildRestartRequired": "Switched successfully. Restart Grok Build CLI to apply changes.",
     "claudeDesktopRestartRequired": "Switched successfully. Restart Claude Desktop to apply changes.",
     "addToConfigSuccess": "Added to config",
     "removeFromConfigSuccess": "Removed from config",
@@ -407,14 +448,23 @@
       "migrationFinished": "Migrated {{count}} old sessions. Restart Codex to continue them.",
       "migrationFailed": "Failed to migrate old sessions: {{error}}. CC Switch will retry on next launch."
     },
-    "agyRestartRequired": "Switched. New agy sessions use it right away; restart the Antigravity desktop app for it to take effect there"
+    "agyRestartRequired": "Switched. New agy sessions use it right away; restart the Antigravity desktop app for it to take effect there",
+    "grokBuildDesktop": {
+      "restartRequired": "Grok Build Desktop's settings were updated. Restart it to apply them.",
+      "running": "Grok Build Desktop is running, so its account wasn't switched. Close it, then click Retry.",
+      "notInitialized": "Grok Build Desktop has no data for the new Agents Window yet, so it wasn't synced. Open the Agents Window there once, then click Retry. If this still appears, the new window isn't available for your account yet.",
+      "hasOwnKeys": "Grok Build Desktop already has API keys you set yourself, so nothing was changed there. To use this provider, clear them in the desktop app first.",
+      "unsupportedCard": "This provider can't be synced to Grok Build Desktop. It needs a publicly reachable OpenAI-format API and an API key, can't use a full request URL, and the model name can't start with claude- or gemini-.",
+      "synced": "Grok Build Desktop is synced.",
+      "failed": "Grok Build Desktop wasn't synced: {{error}}"
+    }
   },
   "confirm": {
     "deleteProvider": "Delete Provider",
     "deleteProviderMessage": "Are you sure you want to delete provider \"{{name}}\"? This action cannot be undone.",
     "removeProvider": "Remove Provider",
     "removeProviderMessage": "Are you sure you want to remove provider \"{{name}}\" from the configuration?\n\nAfter removal, this provider will no longer be active, but the configuration data will be retained in CC Switch. You can re-add it at any time.",
-    "piDefaultProviderWarning": "Pi's global default currently points to this provider. If you continue, Pi will try another available model; use /model to choose one or /login to sign in to another provider.",
+    "piDefaultProviderWarning": "{{app}}'s global default currently points to this provider. If you continue, {{app}} will try another available model; use /model to choose one or /login to sign in to another provider.",
     "failover": {
       "title": "Enable Failover",
       "message": "Failover is an advanced feature. Please make sure you understand how it works before enabling.\n\nWe recommend configuring provider priorities in the failover queue first.",
@@ -463,7 +513,7 @@
       "quotaPaceDisplayOff": "Off",
       "quotaPaceDisplayHelp": "Choose where to show pace badges (Roomy, OK, Fast, Rapid) and time markers on quota bars.",
       "sidebarAndHeader": "Sidebar and header",
-      "visibleApps": "Apps shown in the sidebar",
+      "visibleApps": "Enabled apps",
       "goToApps": "Open Apps",
       "updates": "New versions of your apps",
       "checkToolUpdates": "Check for new versions of your apps at launch",
@@ -474,7 +524,7 @@
       "confirmDesktopRestartHelp": "When disabled, clicking \"Restart app\" in notifications skips the confirmation dialog and restarts running desktop apps immediately."
     },
     "authCenter": {
-      "description": "Manage OAuth subscriptions injected by the routing service (GitHub Copilot, ChatGPT, and xAI — used as providers in Routing mode, except Codex's official-login binding), official multi-account switching for Claude, Kimi Code, Antigravity, WorkBuddy, CodeBuddy, and Qoder (for the edition selected on the Apps page), as well as official sign-in for DeepSeek Harness (single account).",
+      "description": "Manage OAuth subscriptions injected by the routing service (GitHub Copilot, ChatGPT, and xAI — used as providers in Routing mode, except Codex's official-login binding), official multi-account switching for Claude, Kimi Code, Antigravity, Grok Build Desktop, WorkBuddy, CodeBuddy, and Qoder (for the edition selected on the Apps page), as well as official sign-in for DeepSeek Harness (single account).",
       "beta": "Beta"
     },
     "advanced": {
@@ -997,6 +1047,7 @@
     "browsePlaceholderMcode": "e.g., /home/<your-username>/.minimax",
     "browsePlaceholderKimi": "e.g., /home/<your-username>/.kimi-code",
     "browsePlaceholderOmp": "e.g., /home/<your-username>/.omp/agent",
+    "browsePlaceholderStepcode": "e.g., /home/<your-username>/.stepcode",
     "browsePlaceholderDsh": "e.g., /home/<your-username>/.dsh",
     "browsePlaceholderAgy": "e.g., /home/<your-username>/.gemini",
     "browsePlaceholderCopilot": "e.g., /home/<your-username>/.copilot",
@@ -1115,7 +1166,7 @@
     "restartFailed": "Application restart failed, please manually close and reopen.",
     "devModeRestartHint": "Dev Mode: Automatic restart not supported, please manually restart the application.",
     "globalProxy": {
-      "hint": "Proxy all requests (API, Skills download, etc.). When local routing is enabled, app traffic is also routed through this proxy. Leave empty for direct connection.",
+      "hint": "Proxy all requests (API, Skills download, etc.). When local routing is enabled, app traffic is also routed through this proxy. Leave empty to follow the system HTTP(S) proxy, or connect directly if there is none. If your system only uses a SOCKS or automatic (PAC) proxy, enter an HTTP(S) proxy address here.",
       "username": "Username (optional)",
       "password": "Password (optional)",
       "test": "Test Connection",
@@ -1193,6 +1244,26 @@
         "invalidResponse": "Service returned invalid data",
         "unavailable": "Service could not provide data"
       }
+    },
+    "features": {
+      "title": "Features",
+      "help": "Turn off the features you don't use: the entry is hidden, and CC Switch stops reading or writing any app's files for it. For Accounts, only the entry is hidden and signed-in accounts keep working. Your data is kept, and you can turn it back on at any time.",
+      "turnedOn": "{{name}} turned on",
+      "turnedOff": "{{name}} turned off",
+      "offDesc": {
+        "mcp": "MCP servers already written to your apps stay as they are. Turning it back on writes them again from your selections.",
+        "skills": "Skills already installed in your apps stay as they are. Turning it back on syncs them again.",
+        "prompts": "CC Switch no longer reads or writes your apps' prompt files. Their content stays as it is.",
+        "plugins": "This only hides the entry. Plugins installed in your apps are not affected.",
+        "sessions": "CC Switch no longer reads your apps' session records. The session files are not affected.",
+        "auth": "This only hides the entry. Signed-in accounts keep working. The entry comes back when a ChatGPT, xAI or GitHub Copilot account needs to sign in again.",
+        "usage": "CC Switch no longer imports usage from session logs. Requests that go through routing are still recorded.",
+        "routing": "The Local routing settings and the connection mode tabs are hidden. Routing targets, failover queues and aggregation lists are kept.",
+        "stack": "Provider pages no longer show Aggregation. The aggregation lists are kept for when you turn it back on."
+      },
+      "willLeaveRoute": "Turning this off returns the apps using it to direct.",
+      "leftRoute": "Back to direct: {{apps}}.",
+      "stackNeedsRouting": "Turn on Routing first."
     }
   },
   "apps": {
@@ -1209,7 +1280,8 @@
     "workbuddy": "WorkBuddy",
     "agy": "Antigravity",
     "copilot": "Copilot CLI",
-    "omp": "Oh My Pi"
+    "omp": "Oh My Pi",
+    "stepcode": "Step Code"
   },
   "mcode": {
     "empty": {
@@ -1428,7 +1500,13 @@
     "keyFieldsHint": "The default model (models.default) and the model table it points to follow the provider; everything else is Grok Build global settings and applies to every provider after saving.",
     "inactiveFieldsHint": "Saved in this provider by an older version; switching no longer applies them. Click one to copy its TOML and paste it above if you need it.",
     "inactiveFieldCopied": "Copied",
-    "routeOnlySettingsHint": "The settings below only apply in routing mode."
+    "routeOnlySettingsHint": "The settings below only apply in routing mode.",
+    "desktopSync": {
+      "label": "Sync to Grok Build Desktop",
+      "description": "When you switch to this provider, its URL and API key are also written to the desktop app and apply after you restart it. Desktop requests, including the key, go through Grok Build's servers, and the Plus plan can't use this. Keys you add in the desktop app later may be replaced the next time you switch. When this is off, only Grok Build CLI is switched.",
+      "chip": "Syncs desktop",
+      "chipTitle": "Switching to this provider also writes its URL and API key to Grok Build Desktop."
+    }
   },
   "sessionManager": {
     "searchPlaceholder": "Search titles, folders, first/last messages or session IDs",
@@ -1754,6 +1832,7 @@
       "kimi": "New Kimi users get 10% of their first successful top-up back as bonus API credit, up to CNY ¥1,000.",
       "a6api": "A6API is a token aggregation platform with a built-in real-time price leaderboard that automatically picks the lowest price on the market. Smooth and stable, simple to operate, and no more tedious price comparisons. Register now to claim free trial credits!",
       "apione": "APIONE gives you one-click access to Claude, GPT, Gemini, and other leading AI models for cost-effective AI coding. Its web app works out of the box for AI chat, image generation, and video generation. New users get $5 in trial credit on sign-up, and multiple discounted routes help lower your API costs.",
+      "deeprouter": "Get $10 in credit when you sign up via the exclusive link, plus a 10% bonus on your first top-up",
       "fastaitoken": "FastAIToken offers one-stop access to Claude, GPT, and DeepSeek at as low as 6% of list price, with corporate invoicing. Sign up via the CC Switch invite link to get $10 in credit.",
       "sudocode": "One SudoCode key works with both Claude Code and Codex. Sign up via this link to get CNY ¥10, team plans start at 10% off, and QQ group 1030742788 has more offers.",
       "packycode": "PackyCode is an official partner of CC Switch. Register using this link and enter \"cc-switch\" promo code during recharge to get 10% off",
@@ -1790,13 +1869,13 @@
       "fluxa": "FluxA and Baidu AI Cloud jointly launched AgenticPlan, letting AI agents buy, manage and use models, APIs and tools on their own. It includes Baidu Qianfan TokenPlan at up to 40% off with flagship models such as DeepSeek V4, GLM 5.2 and Kimi, plus bonus FluxA AgentMarket API credits that unlock 13,000+ paid APIs for search, data scraping, social media, finance, crypto, image generation and video.",
       "88api": "88API is a one-stop multi-model API platform run by a Hong Kong company, giving unified access to text, image, speech and video models. It accepts major international payment methods, can issue invoices and provides enterprise-grade stable service. Sign up through the exclusive link to receive bonus credits!",
       "modelflare": "Modelflare is a stable, lower-cost AI model gateway: one key reaches GPT, Claude, Gemini, Grok, and other leading models. Exclusive for CC Switch users: use the code \"CCSWITCH\" on your first top-up for 10% off!",
+      "layso": "LAYSO AI is a highly stable, cost-effective AI API provider with 100+ mainstream models: GPT from a 0.025x multiplier, Chinese models from 25% of the official price, and no extra 2x billing for GPT context. Exclusive promo code for CC Switch users: \"ccswitch\" gives new users 10% off their first top-up!",
       "modelgo": "Up to $25 bonus on your first top-up, plus 50% off DeepSeek V4.1 Flash 1214",
+      "wahoai": "WahoAI works with Claude Code, Codex, and Gemini CLI. Compare prices across providers for the same model and switch between them without changing your API key. Sign up through the CC Switch link for 10% off your first top-up to your personal balance; the code is applied automatically at checkout. Offer ends January 27, 2027 at 17:29 (UTC+8).",
       "alltokens": "AllTokens is built on stability and honesty, aiming to make every AI call stable, genuine, and trustworthy: reliable service, transparent billing, and one platform for GPT, Claude, Gemini, Grok, DeepSeek, GLM, Kimi, and other leading models, with pay-as-you-go pricing and spending caps. Get $1 in free trial credit when you sign up!",
       "alltokens_si": "AllTokens SI is built on stability and honesty: an enterprise AI token relay and team collaboration platform. Members, keys, usage, and balance all live in one company console, and clear permissions and spending limits keep team usage traceable and under control.",
       "openmodel": "OpenModel offers client-specific discounts of up to 90% for Codex and 60% for Claude Code across supported models. CC Switch users who register via this link and use promo code \"cc-switch\" get 10% off their first top-up!",
-      "grooroute": "GrooRoute Pro is a reliable AI API relay with access to OpenAI, Claude, DeepSeek, and other mainstream models, offering pay-as-you-go and subscription plans. CC Switch users get ¥5 in free trial credit by registering via this link!",
-      "buytoken": "BuyToken offers relay access for Claude Code, Codex, DeepSeek, and more, with enterprise-grade concurrency and fast invoicing, built to be a stable, long-running service. CC Switch users who register via this link get ¥3 in trial credit and 10% off their first top-up!",
-      "ospreyai": "ACS OspreyAI is a one-stop multi-model API platform for developers and businesses. A single API key gives you access to leading Chinese and international models, including Claude, Gemini, GPT, GLM, Kimi, Qwen, DeepSeek, and Tencent Hunyuan. The platform is compatible with OpenAI, Anthropic, and other mainstream API protocols, and works with popular AI tools such as Claude Code, Codex, OpenCode, Pi, and Hermes. International models cost 20–40% less than official prices, and Chinese models 30–50% less. Unified top-ups, unified billing, usage tracking, and flexible model switching make it a fit for AI app development, content production, and automated workflows. Create an account via this link to get a discount and quickly connect to leading models from China and abroad."
+      "buytoken": "BuyToken offers relay access for Claude Code, Codex, DeepSeek, and more, with enterprise-grade concurrency and fast invoicing, built to be a stable, long-running service. CC Switch users who register via this link get ¥3 in trial credit and 10% off their first top-up!"
     },
     "presets": {
       "ucloud": "Compshare",
@@ -1887,10 +1966,6 @@
     "quickSetModels": "Quick Set",
     "quickSetSuccess": "Default fallback model synced to all roles",
     "advancedOptionsToggle": "Advanced Options",
-    "categoryOfficial": "Official",
-    "categoryCnOfficial": "Opensource Official",
-    "categoryAggregation": "Aggregation",
-    "categoryThirdParty": "Third Party",
     "fetchModels": "Fetch Models",
     "fetchingModels": "Fetching...",
     "searchModelPlaceholder": "Search models...",
@@ -1922,6 +1997,7 @@
     "fetchModelsNeedEndpoint": "Please fill in API endpoint first",
     "fetchModelsNeedConfig": "Please fill in API endpoint and API Key first",
     "fetchModelsAuthFailed": "API Key is invalid or lacks permission",
+    "fetchModelsAccessDenied": "The server returned an access denied page (HTTP {{status}}) when fetching models. Check the API URL and access restrictions.",
     "fetchModelsNotSupported": "This provider does not support fetching model list",
     "fetchModelsEndpointNotFound": "No reachable models endpoint found. Please check the Base URL or confirm whether the provider exposes this API.",
     "fetchModelsTimeout": "Request timed out, please check network connection",
@@ -2091,6 +2167,7 @@
     "authJsonStorageHint": "In Routing mode this shows the stored auth, not the live auth.json.",
     "configToml": "config.toml (TOML)",
     "configTomlHint": "Codex config.toml configuration content",
+    "managedRouteHint": "Official provider routing fields (model_provider, openai_base_url and generated model_providers tables) are managed by CC Switch. Changes to fields that cannot be saved will be reported when you save. Other settings remain editable.",
     "configTomlStorageHint": "In Routing mode this shows the stored config, not the live config.toml.",
     "proxyTakeoverStorageNotice": "💡 This app is in Routing mode. You are editing the stored provider config; the live config is temporarily managed by the routing service.",
     "enableRemoteCompaction": "Enable remote compaction",
@@ -2119,6 +2196,7 @@
     "promptCacheRoutingDisabled": "Disabled",
     "promptCacheRoutingHint": "Auto: send prompt_cache_key only to known-compatible upstreams. On: for other compatible gateways. Off: avoid 400s from strict gateways that reject unknown fields.",
     "contextWindow1M": "1M Context Window",
+    "contextWindow500K": "500K Context Window",
     "autoCompactLimit": "Auto Compact Limit",
     "defaultModelLabel": "Default Model",
     "defaultModelPlaceholder": "e.g. gpt-6.2-sol",
@@ -2287,7 +2365,8 @@
       "github": "Sign in with a GitHub account",
       "xai": "Sign in with an xAI account",
       "google": "Sign in with a Google account",
-      "qoder": "Sign in with a Qoder account"
+      "qoder": "Sign in with a Qoder account",
+      "stepcode": "Sign in with a StepFun Step Plan account"
     },
     "versionCount": "{{domain}} · {{n}} versions",
     "matchedVersion": "Matches {{name}}",
@@ -2321,6 +2400,26 @@
     "regionLabel": "Region"
   },
   "usage": {
+    "export": {
+      "button": "Export…",
+      "title": "Export usage data",
+      "description": "Export usage statistics and request logs from the local usage database. Choose a format and scope, then pick where to save the file.",
+      "formatLabel": "File format",
+      "formatExcel": "Excel workbook (.xlsx)",
+      "formatExcelHint": "Overview, request logs, provider statistics, model statistics, daily statistics, and export information.",
+      "formatCsv": "CSV file (.csv)",
+      "formatCsvHint": "Request log rows only, UTF-8 with BOM for Excel compatibility.",
+      "scopeLabel": "Export scope",
+      "scopeFiltered": "Records matching current filters",
+      "scopeAll": "All available historical records",
+      "scopeAllHint": "Ignores the current app, provider, model, status, and time filters.",
+      "currentFilters": "Current filters",
+      "privacyNote": "Exported locally only. API keys, prompts, and request bodies are never included. The error message column holds the original error text returned by the provider, with credentials removed.",
+      "action": "Export",
+      "exporting": "Exporting…",
+      "success": "Exported {{count}} request records to {{path}}",
+      "failed": "Export failed: {{error}}"
+    },
     "subtitle": "View AI model usage and cost statistics",
     "presetToday": "Today",
     "preset1d": "Last 24 hours",
@@ -2673,6 +2772,12 @@
       "on": "On",
       "off": "Off",
       "editLogging": "Change “Record request usage”",
+      "grokDesktopTitle": "Grok Build Desktop usage",
+      "grokDesktopHelpTitle": "How is desktop usage recorded?",
+      "grokDesktopHelp": "CC Switch adds a hook to ~/.cursor/hooks.json that saves the model and token counts after each turn, and reads subagent usage from the desktop app's log. It never saves the conversation. Your own hooks aren't affected, and turning this off removes the hook.",
+      "grokDesktopNote": "Counts from when this is turned on. Subagent usage may be incomplete, and subagents running on your own API key aren't counted.",
+      "grokDesktopBlocked": "The format of ~/.cursor/hooks.json isn't recognized, so it was left unchanged and desktop usage can't be recorded.",
+      "grokDesktopFailed": "Couldn't change this setting: {{error}}",
       "codexHelpTitle": "What does Codex usage maintenance do?",
       "lastSynced": "last synced: {{time}}"
     },
@@ -2711,6 +2816,7 @@
     "settings": {
       "title": "Usage settings",
       "pricingSummary": "Set per-model prices per million tokens, or sync them from models.dev / modelinfo.dev",
+      "exportSummary": "Save the current filter results or all history as an Excel or CSV file",
       "managePricing": "Manage pricing…"
     }
   },
@@ -2835,6 +2941,7 @@
       "piSseUnsupported": "Pi does not support SSE MCP servers. Use HTTP (streamable HTTP) instead",
       "piInvalidName": "Pi MCP server names may only contain letters, digits, _ and -: {{id}}",
       "piNameConflict": "Pi treats server names that differ only by - and _ as the same server: {{id}} conflicts with existing {{other}}",
+      "agySseUnsupported": "Antigravity does not support SSE MCP servers. Use HTTP (streamable HTTP) instead",
       "saveFailed": "Save failed"
     },
     "presets": {
@@ -3872,7 +3979,7 @@
     "prompts": "Prompts",
     "sessions": "Sessions",
     "apps": "Apps",
-    "appsTitle": "Apps: install, upgrade, choose which show in the sidebar",
+    "appsTitle": "Apps: install, upgrade, choose which are enabled",
     "appsHasUpdate": "Apps · updates available",
     "settings": "Settings",
     "settingsHasUpdate": "Settings · a new CC Switch version is available",
@@ -3886,10 +3993,16 @@
   },
   "appsPage": {
     "showInSidebar": "Show {{name}} in the sidebar",
+    "enableApp": "Enable {{name}}",
+    "hiddenInSidebar": "Hidden from the sidebar. Click to show it again",
+    "appEnabled": "{{name}} enabled",
+    "appDisabled": "{{name}} disabled",
+    "appDisabledDesc": "CC Switch no longer reads or writes its config. Existing data and config files are kept as they are.",
+    "appDisabledRouteDesc": "It was switched from Routing back to Direct first. CC Switch no longer reads or writes its config. Existing data and config files are kept as they are.",
     "lastChecked": "Last checked {{time}}",
     "neverChecked": "Not checked for updates yet",
     "helpTitle": "Apps",
-    "helpBody": "Install and upgrade command-line apps here, and choose which ones show in the sidebar.",
+    "helpBody": "Install and upgrade command-line apps here, and choose which ones are enabled.",
     "checking": "Checking…",
     "checkUpdates": "Check for updates",
     "moreActions": "More actions",
@@ -3928,11 +4041,12 @@
     "sectionNotInstalled": "Not installed · {{count}}",
     "dragHandle": "Drag to reorder {{name}}",
     "columnVersion": "Version",
-    "columnVisible": "Show",
-    "visibleHelp": "When off, the app no longer appears in the sidebar, the tray menu, the MCP / Skills app columns, or the app pickers on Prompts and Sessions. It is only hidden: its providers, MCP servers and other settings stay, and its own config files are left untouched.",
+    "columnVisible": "Enabled",
+    "visibleHelp": "When off, CC Switch stops managing the app: it no longer appears in the sidebar, the tray menu, the MCP / Skills app columns, or the app pickers on Prompts and Sessions, and CC Switch stops reading and writing its config files and importing its session usage. Its providers, MCP servers and other data stay, and its own config files are left as they are; turn it back on to resume syncing. An app in Routing mode is switched back to Direct first.",
     "desktopHelp": "Use Install to see the available methods for Claude Desktop. CC Switch connects to it through its config file.",
     "workbuddyHelp": "WorkBuddy is a desktop app and can't be installed or upgraded here; it updates itself. CC Switch connects to it through the selected edition's config file (~/.workbuddy/models.json or ~/.workbuddy-ai/models.json).",
     "agyDesktopHelp": "Antigravity Desktop updates itself and can't be installed or uninstalled here. It shares MCP, Skills, and prompts under ~/.gemini/config with Antigravity CLI, and shares the same Antigravity entry in the sidebar, which the switch on the Antigravity CLI row above shows or hides. Copies not set up with the installer (for example, run from an extracted folder) may show \"Not detected\"; this doesn't affect configuration.",
+    "grokBuildDesktopHelp": "Grok Build Desktop updates itself and can't be installed or uninstalled here. It shares the Grok Build entry in the sidebar with Grok Build CLI; the switch on the Grok Build row above controls whether it shows. Switch its account in the Auth Center, or turn on syncing in a provider to write its URL and API key there. MCP and plugins are synced too, and Skills are shared with the CLI. Copies not set up with the installer may show \"Not detected\"; this doesn't affect configuration.",
     "dshDesktopHelp": "DeepSeek Harness Desktop updates itself (along with its bundled dsh CLI) and can't be installed or uninstalled here. It shares configuration, MCP, Skills, and prompts under ~/.dsh with DeepSeek Harness CLI, and shares the same DeepSeek Harness entry in the sidebar, which the switch on the DeepSeek Harness row above shows or hides. Copies not set up with the installer (for example, run from an extracted folder) may show \"Not detected\"; this doesn't affect configuration.",
     "opencodeDesktopHelp": "OpenCode Desktop updates itself (along with its bundled opencode-cli) and can't be installed or uninstalled here. It shares configuration, MCP, Skills, and prompts under ~/.config/opencode with OpenCode CLI, and shares the same OpenCode entry in the sidebar, which the switch on the OpenCode row above shows or hides. Copies not set up with the installer (for example, run from an extracted folder) may show \"Not detected\"; this doesn't affect configuration.",
     "zcodeHelp": "ZCode is a desktop app and can't be installed or upgraded here; it updates itself. CC Switch connects to it through its config file (~/.zcode/v2/provider_config.json).",
@@ -3965,6 +4079,8 @@
     "installUpdateUnverified": "Could not verify the installation at {{path}} after the update.",
     "installVersionUnchanged": "{{path}} still reports version {{version}}.",
     "notRunnable": "Can't run",
+    "detectionFailed": "Detection failed",
+    "detectionFailedHint": "Could not determine installation status. Retry, or quit the app completely and reopen it.",
     "installSourceUnknown": "Unknown source",
     "desktopInstallation": "Desktop app",
     "detectedInstalled": "Installed",
@@ -4118,7 +4234,9 @@
       "routeAndUse": "Start routing and use it",
       "agyStackNoteMembers": "{{names}} add {{count}} models, shown in the Antigravity model picker with the ccs- prefix.",
       "agyStackNoteOtherProtocol": "{{names}} use a different protocol than the default, so their models aren't published; they stay on the list.",
-      "agyLeaveStackNote": "The ccs- aggregated models disappear from the Antigravity model picker. The aggregation list is kept and they come back when you switch to aggregation again. If you're using one of them, pick a regular model."
+      "agyLeaveStackNote": "The ccs- aggregated models disappear from the Antigravity model picker. The aggregation list is kept and they come back when you switch to aggregation again. If you're using one of them, pick a regular model.",
+      "needsRouteFeatureOff": "Routing is turned off. Continuing turns it on first.",
+      "turnOnRouteAndUse": "Turn on routing and use it"
     },
     "help": {
       "title": "How the connection modes differ",
@@ -4237,6 +4355,7 @@
     "failoverHelp": "Tune each app's timeouts, retries and circuit breaker here. Queues are managed on each app's Routing tab."
   },
   "quota": {
+    "percent": "{{value}}%",
     "tierShort": "{{label}} {{value}}%",
     "tierLeft": "{{label}} {{value}}% left",
     "tierUsedUp": "{{label}} used up",
@@ -4252,6 +4371,8 @@
     "failed": "Quota unavailable",
     "reason": {
       "loginExpired": "Sign-in expired",
+      "codexLoginExpired": "Codex login expired",
+      "codexLoginExpiredDetail": "This card uses Codex's own login, which is separate from the logins saved in Accounts. Send a message in Codex to refresh it. If it is still expired, sign in again in Codex (or run codex login). You can also switch to the card of a login saved in Accounts",
       "tokenRefreshPending": "Token refresh pending",
       "geminiCliDiscontinued": "Google no longer serves Gemini CLI to personal accounts. Use Antigravity or an API key instead"
     },
@@ -4393,6 +4514,7 @@
     "deleteBodyApps": "This removes it from CC Switch and from the config files of {{apps}}. This can't be undone.",
     "deleteBody": "This removes it from CC Switch. This can't be undone.",
     "toast": {
+      "authIgnored": "{{app}} ignores some auth fields: {{ids}}",
       "written": "Written to {{app}}",
       "rowAllOn": "{{id}} is enabled in all {{count}} apps",
       "rowAllOff": "{{id}} is turned off in all apps",
@@ -4510,6 +4632,8 @@
       "sseAsHttpBody": "{{apps}} only supports stdio and HTTP (Streamable HTTP), so this URL will be used as an HTTP server; it won't connect if the server only speaks SSE. If the server also offers Streamable HTTP, switch to HTTP.",
       "sseRejectedTitle": "SSE isn't supported by {{apps}}",
       "sseRejectedBody": "These apps only support stdio and HTTP (Streamable HTTP), so writing to them will fail on save. Switch to HTTP, or untick these apps.",
+      "authIgnoredTitle": "{{apps}} ignores some auth fields",
+      "authIgnoredBody": "{{fields}} won't be used there; everything else is still written. If the server requires authentication, sign in within the app or add static headers.",
       "meta": "Description & links",
       "metaHint": "Display name, description, tags, homepage, docs",
       "displayName": "Display name",
@@ -4576,6 +4700,8 @@
     "piColumnTitle": "Pi also reads ~/.agents/skills, so unchecked skills in that path are still directly available",
     "piHelpTitle": "How Pi counts as enabled",
     "piHelp": "Pi also reads ~/.agents/skills, so unchecked skills in that path are still directly available.",
+    "stepcodeHelpTitle": "Which skills Step Code actually loads",
+    "stepcodeHelp": "Step Code also reads ~/.claude/skills and ~/.agents/skills, so skills in those folders stay available even when unchecked here. To stop loading them, add this line at the top of ~/.stepcode/config.toml: skills = [\"!**/.claude/skills/**\", \"!**/.agents/skills/**\"]",
     "pop": {
       "onlyApp": "Show only ones enabled in {{app}}",
       "showAll": "Show all Skills"
@@ -4818,14 +4944,16 @@
       "helpTitle": "How {{service}} accounts are used",
       "copilotHelp": "Used by GitHub Copilot presets in Claude Code, Claude Desktop and Codex, and by Copilot CLI's official-login binding. Providers without a chosen account use the Default one.",
       "chatgptHelp": "Used by ChatGPT presets in Claude Code and Claude Desktop, and by Codex's official-login binding. Providers without a chosen account use the Default one.",
-      "xaiHelp": "Used by xAI presets in Claude Code, Claude Desktop and Codex, and by Grok Build's official-login binding. Providers without a chosen account use the Default one.",
+      "xaiHelp": "Used by xAI presets in Claude Code, Claude Desktop and Codex, and by Grok Build CLI's official-login binding. Providers without a chosen account use the Default one.",
       "agyHelp": "The shared official sign-in for Antigravity Desktop and CLI (agy). Only one account can be signed in at a time. Switch writes the selected account and clears stale desktop scope state so reopening Antigravity uses it. Add account fetches a sign-in link via agy for you to authorize in your browser (older agy versions fall back to a terminal; if agy isn't installed but the Desktop app is, it opens the Desktop for you to sign in there). Quota is queried via agy's own /usage, so only the currently signed-in account can be checked; other accounts show the last cached quota.",
       "codebuddyHelp": "The official sign-in for CodeBuddy (both the China and international sites). To switch accounts, choose \"Switch CodeBuddy to this account\" in the account's … menu, or add the \"CodeBuddy Official Sign-in\" card linked to it in the provider list. \"Add account\" opens a terminal running codebuddy and adds the account here once you finish; if CodeBuddy is already signed in, it's signed out for now and can be restored if you give up. CodeBuddy refreshes its own tokens.",
       "qoderHelp": "The official sign-in for {{app}}. The China and international editions each have their own accounts. To switch accounts, choose \"Switch {{app}} to this account\" in the account's … menu, or add the official card linked to it in the provider list. \"Add account\" signs in through your browser and leaves {{app}}'s current account as it is. Deleting an account only removes the sign-in saved in CC Switch; {{app}} stays signed in.",
       "workbuddyHelp": "The official sign-in of the {{app}} desktop app. CC Switch can't sign in to {{app}} for you; it can only save the account {{app}} is signed in with (a snapshot of its sign-in files). To switch accounts, choose “Switch {{app}} to this account” in the account's … menu, or add the WorkBuddy Official Sign-in card linked to it in the provider list (only one official card is added at a time). Snapshots only work on this computer and are not synced.",
       "claudeHelpTerminal": "Official Claude Code subscription accounts (Pro / Max / Team). The Claude config folder is overridden in Settings, so switching cards doesn't change Claude Code's sign-in. Pick an account on an official card and use Open Terminal on the card.",
       "claudeHelpWsl": "Official Claude Code subscription accounts (Pro / Max / Team). Not supported yet while the Claude config folder is in WSL.",
-      "claudeHelp": "Official Claude Code subscription accounts (Pro / Max / Team). Pick an account on a Claude official card: after switching to the card, Claude Code's sign-in changes to it right away. To use several accounts at once, use Open Terminal on the card. Sign-in tokens stay on this computer and are never uploaded, refreshed or signed out. The first switch saves the account Claude Code is signed in to now; switching ends Remote Control and rebuilds the prompt cache."
+      "claudeHelp": "Official Claude Code subscription accounts (Pro / Max / Team). Pick an account on a Claude official card: after switching to the card, Claude Code's sign-in changes to it right away. To use several accounts at once, use Open Terminal on the card. Sign-in tokens stay on this computer and are never uploaded, refreshed or signed out. The first switch saves the account Claude Code is signed in to now; switching ends Remote Control and rebuilds the prompt cache.",
+      "grokbuildDesktopHelp": "Official sign-ins for Grok Build Desktop, separate from Grok Build CLI's xAI accounts. CC Switch can't sign in for it; it can only save the account that is signed in now. To switch accounts, close the desktop app, then choose \"Switch Grok Build Desktop to this account\" from the account's \"…\" menu, or link the account to a Grok Build official card. Snapshots only work on this computer and aren't cloud synced.",
+      "stepcodeHelp": "Official Step Plan sign-ins for Step Code (China and Global sites). To switch accounts, choose \"Switch Step Code to this account\" in the account's … menu, or activate a \"Step Plan (Official Account)\" card in the provider list. \"Add account\" opens the browser for OAuth login and adds the account here once you finish."
     },
     "addAccount": "Add account",
     "accountMenu": "More actions for {{login}}",
@@ -4892,6 +5020,8 @@
       "pasteLabel": "Authorization code or callback URL",
       "pasteSubmit": "Submit",
       "pasteSubmitted": "Submitted, completing sign-in…",
+      "loginVerificationRequired": "Google wants this account verified first, so retrying won't help. Sign in with it in the Antigravity desktop app, or run agy login in a terminal and open the link it prints. Once verified, come back and click \"Import current account\".",
+      "loginFailedDetail": "agy reported: {{detail}}",
       "pendingNoteDesktop": "No agy CLI detected — switched to desktop sign-in: sign in with the account to add in the Antigravity desktop app (your current sign-in is unaffected). It will be picked up here automatically. Signing in with the same account does not count as a new one; sign out in the desktop app first.",
       "reopenTerminal": "Reopen terminal",
       "openDesktop": "Open Antigravity",
@@ -4989,6 +5119,29 @@
       "title": "Query quota automatically",
       "description": "When off, official account quotas are only queried when you click refresh: opening the Auth Center, scheduled card refreshes and hovering the tray won't query them."
     },
+    "grokbuildDesktop": {
+      "addedOn": "Saved {{date}}",
+      "alreadyBody": "To add another account: close Grok Build Desktop, click \"Sign in with another account\" (this only clears the sign-in on this computer and doesn't sign out on the server), sign in when the desktop app reopens, then come back and click \"Add account\".",
+      "alreadyTitle": "Current signed-in account is already saved (snapshot updated)",
+      "empty": "No Grok Build Desktop accounts yet. Sign in inside the Desktop app first, then click \"Add account\" to save the current session.",
+      "importNow": "Import",
+      "localOnly": "Snapshots only work on this computer (tokens are protected by OS key storage) and do not cloud sync.",
+      "notImportedTitle": "The desktop app is signed in as {{login}}, which isn't saved here yet.",
+      "openApp": "Open Grok Build Desktop",
+      "prepareNewLogin": "Sign in with another account",
+      "preparedNewLogin": "Saved the current account and cleared the desktop app's sign-in on this computer. Sign in with another account in Grok Build Desktop, then come back and click \"Add account\".",
+      "removeNote": "Only removes the snapshot stored in CC Switch; Grok Build Desktop stays signed in.",
+      "runningBody": "Please close Grok Build Desktop manually before switching accounts or signing in with another account; otherwise Desktop will overwrite the session on exit.",
+      "runningTitle": "Grok Build Desktop is running",
+      "signedOutBody": "Sign in inside Grok Build Desktop, then return and click \"Add account\" to save it.",
+      "signedOutTitle": "Grok Build Desktop is currently signed out",
+      "statusLoadFailed": "Unable to read Grok Build Desktop accounts. Please retry.",
+      "unrecognizedBody": "The current session cannot be identified yet and will be stashed verbatim before switching accounts so nothing is lost.",
+      "unrecognizedTitle": "Unrecognized active Grok Build Desktop session",
+      "switched": "Switched Grok Build Desktop account. Reopen the desktop app for it to take effect.",
+      "notInstalledTitle": "Grok Build Desktop not detected",
+      "notInstalledBody": "No installation or sign-in was found on this computer. Install it and sign in, then come back and click \"Add account\"."
+    },
     "sections": {
       "button": "Customize",
       "title": "Displayed services",
@@ -4997,6 +5150,22 @@
       "dragHandle": "Reorder {{service}}",
       "toggleLabel": "Show {{service}}",
       "allHidden": "All services are hidden. Use Customize to show them again."
+    },
+    "stepcode": {
+      "regionLabel": "Step Plan region",
+      "regionCn": "Step Plan (China)",
+      "regionOversea": "Step Plan (Global)",
+      "expiredNote": "Sign-in expired, sign in again",
+      "imported": "Added {{login}}.",
+      "uncollected": "Step Code is signed in as {{login}}, which isn't in this list yet.",
+      "importCurrent": "Add current account",
+      "platformSignIn": "Step Code is using a Step Platform or API key sign-in. Sign out in Step Code before switching to a saved Step Plan account.",
+      "invalid": "CC Switch couldn't read or recognize Step Code's sign-in. Check the sign-in in Step Code before switching accounts.",
+      "statusLoadFailed": "Couldn't read Step Code accounts. Try again.",
+      "empty": "No Step Code accounts yet. Click Add account to sign in, or add the account Step Code is signed in with.",
+      "current": "In use by Step Code",
+      "removeNote": "Only removes CC Switch's copy. Step Code stays signed in.",
+      "localOnly": "Account copies are kept only on this computer and are not synced. Add accounts again on another computer."
     }
   },
   "kimi": {
@@ -5110,9 +5279,9 @@
       "statusLoading": "Loading accounts…",
       "expired": "This account's sign-in has expired. Sign in again in the Auth Center before adding it.",
       "adding": "Adding…",
-      "added": "Added {{name}}. CodeBuddy is now signed in to this account; a running CodeBuddy switches automatically, and new sessions use it too.",
+      "added": "Added {{name}}. CodeBuddy is now signed in to this account; a running CodeBuddy switches automatically. Quit CodeBuddy before switching between the China and Global versions. If it was still running, quit it now, switch to another account, then switch back.",
       "addFailed": "Couldn't add: {{error}}",
-      "switched": "CodeBuddy is now signed in to {{name}}. A running CodeBuddy switches automatically, and new sessions use it too.",
+      "switched": "CodeBuddy is now signed in to {{name}}; a running CodeBuddy switches automatically. Quit CodeBuddy before switching between the China and Global versions. If it was still running, quit it now, switch to another account, then switch back.",
       "switchFailed": "Couldn't switch: {{error}}",
       "removeHint": "CodeBuddy can only be signed in to one account at a time. Add another official card to switch.",
       "accountRemoved": "This account has been removed from the Auth Center",
@@ -5249,6 +5418,46 @@
       "collectFirst": "Qoder is signed in as {{name}}, which isn't saved yet. Switching would overwrite that sign-in, so save it in the Authorization Center first.",
       "removeHint": "Qoder can sign in to one account at a time. Add another official card to switch",
       "statusLoading": "Loading accounts…"
+    }
+  },
+  "stepcode": {
+    "empty": {
+      "title": "No API key providers yet",
+      "description": "Use the + button in the top-right corner to add a preset or custom provider."
+    },
+    "provider": {
+      "enabled": "Enabled in Step Code",
+      "enableFailed": "Could not enable this provider in Step Code",
+      "removed": "Removed from Step Code"
+    },
+    "current": {
+      "readFailed": "Could not read Step Code's provider configuration",
+      "stateUnavailableHint": "Provider changes are disabled until CC Switch can read Step Code's provider configuration."
+    },
+    "errors": {
+      "fileTooLarge": "Step Code configuration exceeds the 1 MiB limit.",
+      "externalChange": "Step Code configuration changed outside CC Switch. Refresh and try again.",
+      "invalidMcp": "Invalid Step Code MCP TOML. Check [mcp_servers] in ~/.stepcode/config.toml.",
+      "invalidJson": "Invalid Step Code models.json. The root and providers must be JSON objects.",
+      "invalidProvider": "Invalid Step Code provider. Check required fields, API format and field types.",
+      "duplicateProvider": "This Step Code provider key already exists.",
+      "reservedStepKey": "\"step\" is reserved for Step Code's built-in provider. Use another provider key.",
+      "unavailableDefaultModel": "Step Code uses its built-in account for this model ID. Choose a different default model.",
+      "renameProvider": "Step Code provider keys cannot be renamed.",
+      "providerMissing": "This Step Code provider is no longer saved."
+    },
+    "official": {
+      "presetName": "Step Plan (Official Account)",
+      "accountDeleted": "This account has been removed from the Auth Center",
+      "accountDeletedChip": "Account removed",
+      "unbound": "No official account linked. Please sign in from the Auth Center",
+      "statusLoading": "Loading accounts…",
+      "expired": "This account's sign-in has expired. Sign in again in the Auth Center before activating it.",
+      "switching": "Switching…",
+      "switched": "Step Code is now signed in to {{name}}.",
+      "switchFailed": "Couldn't switch: {{error}}",
+      "removeHint": "Step Code uses one active Step Plan account at a time. Switch to another card to change it.",
+      "noSubscription": "No Step Plan quota available"
     }
   }
 }

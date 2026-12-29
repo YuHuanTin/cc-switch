@@ -39,14 +39,17 @@ pub const TRAY_ID: &str = "cc-switch";
 /// [`shown_tray_apps`]。累加式应用没有「当前供应商」，子菜单见 [`TrayMode::Additive`]；
 /// Antigravity 沿用供应商卡片切换。
 pub static TRAY_APPS: std::sync::LazyLock<Vec<AppType>> =
+    // 不看启用：这是候选清单，实际列哪些由 `shown_tray_apps` 按启用和显示过滤
     std::sync::LazyLock::new(|| AppType::ALL.into_iter().collect());
 
-/// 托盘实际显示的应用：应用页里没隐藏的，按应用页排的顺序（`appOrder`）。
+/// 托盘实际显示的应用：应用页里启用着、也没从侧栏隐藏的，按应用页排的顺序（`appOrder`）。
 fn shown_tray_apps(settings: &crate::settings::AppSettings) -> Vec<AppType> {
     let visible_apps = settings.visible_apps.clone().unwrap_or_default();
     AppType::ordered(settings.app_order.as_deref())
         .into_iter()
-        .filter(|app| TRAY_APPS.contains(app) && visible_apps.is_visible(app))
+        .filter(|app| {
+            TRAY_APPS.contains(app) && settings.manages(app) && visible_apps.is_visible(app)
+        })
         .collect()
 }
 
@@ -94,8 +97,6 @@ pub struct TrayTexts {
     pub additive_unavailable: &'static str,
     /// 累加式应用已添加几家：`{count}`
     pub added_count: &'static str,
-    /// 面板里累加式应用已添加那一行的标记（切换式应用写「使用中」）
-    pub added_label: &'static str,
     pub failover_note: &'static str,
     pub mode_route: &'static str,
     pub mode_stack: &'static str,
@@ -110,6 +111,7 @@ pub struct TrayTexts {
     pub problem_service_down: &'static str,
     pub problem_attach_failed: &'static str,
     pub problem_switch_failed: &'static str,
+    pub problem_desktop_not_synced: &'static str,
     pub problem_more: &'static str,
     /// 出问题时托盘图标的悬停提示：`{problem}` 是问题区第一条
     pub tooltip_problem: &'static str,
@@ -159,8 +161,6 @@ pub struct TrayTexts {
     pub date_format: &'static str,
     /// 按档的额度写已用百分比（设置里「额度显示」选了已用）；不是文案，跟着文案一起传下去
     pub quota_used: bool,
-    /// 是否展示额度时间进度提示（设置里「显示额度消耗节奏」，默认开）
-    pub show_quota_pace: bool,
 }
 
 /// 将系统区域标识映射为托盘支持的语言码。
@@ -242,6 +242,7 @@ impl TrayTexts {
                 problem_attach_failed:
                     "{app}: {mode} couldn't reconnect at startup; back to direct",
                 problem_switch_failed: "{app} didn't switch: {reason}",
+                problem_desktop_not_synced: "{app} switched, but its desktop app didn't: {reason}",
                 problem_more: "{count} more issues — open CC Switch to see them",
                 tooltip_problem: "CC Switch · Needs attention: {problem}",
                 feedback_switched: "{app} switched to {name}. Restart {app} to apply",
@@ -252,7 +253,6 @@ impl TrayTexts {
                 header_additive: "Click one to add it to the config",
                 additive_unavailable: "Can't read the config file",
                 added_count: "{count} added",
-                added_label: "Added",
                 tier_five_hour: "5-hour",
                 tier_weekly: "Weekly",
                 tier_fable: "Fable",
@@ -286,7 +286,6 @@ impl TrayTexts {
                 reset_at_time: "{label} quota resets at {when}",
                 date_format: "%b %-d",
                 quota_used: false,
-                show_quota_pace: true,
             },
             "ko" => Self {
                 show_main: "CC Switch 열기",
@@ -315,6 +314,7 @@ impl TrayTexts {
                 problem_service_down: "라우팅 서비스가 실행 중이 아닙니다 (포트 {port})",
                 problem_attach_failed: "{app}: 이전 {mode} 연결에 실패하여 직접 연결로 돌아갔습니다",
                 problem_switch_failed: "{app} 전환 실패: {reason}",
+                problem_desktop_not_synced: "{app}은(는) 전환되었지만 데스크톱 앱은 전환되지 않음: {reason}",
                 problem_more: "문제 {count}개 더 있음 — CC Switch에서 확인하세요",
                 tooltip_problem: "CC Switch · 확인 필요: {problem}",
                 feedback_switched: "{app}의 공급자가 {name}(으)로 전환되었습니다. 적용하려면 {app}을(를) 다시 시작하세요",
@@ -324,7 +324,6 @@ impl TrayTexts {
                 header_additive: "클릭하여 설정에 추가하세요",
                 additive_unavailable: "설정 파일을 읽을 수 없습니다",
                 added_count: "{count}개 추가됨",
-                added_label: "추가됨",
                 tier_five_hour: "5시간",
                 tier_weekly: "주간",
                 tier_fable: "Fable",
@@ -358,7 +357,6 @@ impl TrayTexts {
                 reset_at_time: "{when}에 {label} 할당량 초기화",
                 date_format: "%-m월 %-d일",
                 quota_used: false,
-                show_quota_pace: true,
             },
             "de" => Self {
                 show_main: "CC Switch öffnen",
@@ -388,6 +386,7 @@ impl TrayTexts {
                 problem_attach_failed:
                     "{app}: {mode} konnte beim Start nicht wieder verbunden werden; zurück auf Direkt",
                 problem_switch_failed: "{app} wurde nicht umgeschaltet: {reason}",
+                problem_desktop_not_synced: "{app} umgeschaltet, die Desktop-App aber nicht: {reason}",
                 problem_more: "{count} weitere Probleme – zum Ansehen CC Switch öffnen",
                 tooltip_problem: "CC Switch · Erfordert Aufmerksamkeit: {problem}",
                 feedback_switched: "{app} auf {name} umgeschaltet. {app} neu starten, um es zu übernehmen",
@@ -398,7 +397,6 @@ impl TrayTexts {
                 header_additive: "Zum Hinzufügen zur Konfiguration anklicken",
                 additive_unavailable: "Konfigurationsdatei kann nicht gelesen werden",
                 added_count: "{count} hinzugefügt",
-                added_label: "Hinzugefügt",
                 tier_five_hour: "5 Stunden",
                 tier_weekly: "Woche",
                 tier_fable: "Fable",
@@ -432,7 +430,6 @@ impl TrayTexts {
                 reset_at_time: "Kontingent {label} wird um {when} zurückgesetzt",
                 date_format: "%-d.%-m.",
                 quota_used: false,
-                show_quota_pace: true,
             },
             "ru" => Self {
                 show_main: "Открыть CC Switch",
@@ -461,6 +458,7 @@ impl TrayTexts {
                 problem_service_down: "Служба маршрутизации не запущена (порт {port})",
                 problem_attach_failed: "{app}: не удалось переподключить {mode} при запуске; включено прямое подключение",
                 problem_switch_failed: "{app} не переключился: {reason}",
+                problem_desktop_not_synced: "{app} переключён, а настольное приложение — нет: {reason}",
                 problem_more: "Ещё проблем: {count} — откройте CC Switch, чтобы посмотреть",
                 tooltip_problem: "CC Switch · Требует внимания: {problem}",
                 feedback_switched: "{app} переключён на {name}. Перезапустите {app}, чтобы применить",
@@ -470,7 +468,6 @@ impl TrayTexts {
                 header_additive: "Нажмите, чтобы добавить в конфигурацию",
                 additive_unavailable: "Не удалось прочитать файл конфигурации",
                 added_count: "Добавлено: {count}",
-                added_label: "Добавлено",
                 tier_five_hour: "5 часов",
                 tier_weekly: "Неделя",
                 tier_fable: "Fable",
@@ -504,7 +501,6 @@ impl TrayTexts {
                 reset_at_time: "Квота {label} сбросится в {when}",
                 date_format: "%d.%m",
                 quota_used: false,
-                show_quota_pace: true,
             },
             "tr" => Self {
                 show_main: "CC Switch'i aç",
@@ -533,6 +529,7 @@ impl TrayTexts {
                 problem_service_down: "Yönlendirme hizmeti çalışmıyor (port {port})",
                 problem_attach_failed: "{app}: {mode} başlangıçta yeniden bağlanamadı; doğrudan bağlantıya dönüldü",
                 problem_switch_failed: "{app} geçiş yapamadı: {reason}",
+                problem_desktop_not_synced: "{app} geçiş yaptı, masaüstü uygulaması yapamadı: {reason}",
                 problem_more: "{count} sorun daha var — görmek için CC Switch'i açın",
                 tooltip_problem: "CC Switch · İlgilenilmesi gerekiyor: {problem}",
                 feedback_switched: "{app}, {name} sağlayıcısına geçti. Uygulamak için {app} uygulamasını yeniden başlatın",
@@ -542,7 +539,6 @@ impl TrayTexts {
                 header_additive: "Yapılandırmaya eklemek için tıklayın",
                 additive_unavailable: "Yapılandırma dosyası okunamıyor",
                 added_count: "{count} eklendi",
-                added_label: "Eklendi",
                 tier_five_hour: "5 saatlik",
                 tier_weekly: "Haftalık",
                 tier_fable: "Fable",
@@ -576,7 +572,6 @@ impl TrayTexts {
                 reset_at_time: "{label} kotası {when} saatinde sıfırlanır",
                 date_format: "%d.%m",
                 quota_used: false,
-                show_quota_pace: true,
             },
             "ja" => Self {
                 show_main: "CC Switch を開く",
@@ -605,6 +600,7 @@ impl TrayTexts {
                 problem_service_down: "ルーティングサービスが動いていません（ポート {port}）",
                 problem_attach_failed: "{app}：前回の{mode}に再接続できず、直接接続に戻りました",
                 problem_switch_failed: "{app} を切り替えられませんでした：{reason}",
+                problem_desktop_not_synced: "{app} は切り替わりましたが、デスクトップアプリは切り替わっていません：{reason}",
                 problem_more:
                     "ほかに {count} 件の問題があります。CC Switch を開いて確認してください",
                 tooltip_problem: "CC Switch · 対応が必要：{problem}",
@@ -616,7 +612,6 @@ impl TrayTexts {
                 header_additive: "クリックして設定に追加",
                 additive_unavailable: "設定ファイルを読み取れません",
                 added_count: "{count} 件追加済み",
-                added_label: "追加済み",
                 tier_five_hour: "5時間",
                 tier_weekly: "週間",
                 tier_fable: "Fable",
@@ -650,7 +645,6 @@ impl TrayTexts {
                 reset_at_time: "{label}の枠は {when} にリセット",
                 date_format: "%-m月%-d日",
                 quota_used: false,
-                show_quota_pace: true,
             },
             "zh-TW" => Self {
                 show_main: "開啟 CC Switch",
@@ -679,6 +673,7 @@ impl TrayTexts {
                 problem_service_down: "路由服務沒在執行（連接埠 {port}）",
                 problem_attach_failed: "{app}：上次的{mode}沒能接上，已回到直連",
                 problem_switch_failed: "{app} 沒切換成功：{reason}",
+                problem_desktop_not_synced: "{app} 已切換，桌面版沒有跟著切換：{reason}",
                 problem_more: "還有 {count} 個問題，開啟 CC Switch 查看",
                 tooltip_problem: "CC Switch · 需要處理：{problem}",
                 feedback_switched: "{app} 已切換到 {name}，重新啟動 {app} 後生效",
@@ -688,7 +683,6 @@ impl TrayTexts {
                 header_additive: "點一家新增至設定",
                 additive_unavailable: "讀不到設定檔",
                 added_count: "已新增 {count} 家",
-                added_label: "已新增",
                 tier_five_hour: "5 小時",
                 tier_weekly: "每週",
                 tier_fable: "Fable",
@@ -722,7 +716,6 @@ impl TrayTexts {
                 reset_at_time: "{labelSp}額度 {when} 重置",
                 date_format: "%-m 月 %-d 日",
                 quota_used: false,
-                show_quota_pace: true,
             },
             _ => Self {
                 show_main: "打开 CC Switch",
@@ -751,6 +744,7 @@ impl TrayTexts {
                 problem_service_down: "路由服务没在运行（端口 {port}）",
                 problem_attach_failed: "{app}：上次的{mode}没能接上，已回到直连",
                 problem_switch_failed: "{app} 没切换成功：{reason}",
+                problem_desktop_not_synced: "{app} 已切换，桌面端没有跟着切换：{reason}",
                 problem_more: "还有 {count} 个问题，打开 CC Switch 查看",
                 tooltip_problem: "CC Switch · 需要处理：{problem}",
                 feedback_switched: "{app} 已切换到 {name}，重启 {app} 后生效",
@@ -760,7 +754,6 @@ impl TrayTexts {
                 header_additive: "点一家添加到配置",
                 additive_unavailable: "读不到配置文件",
                 added_count: "已添加 {count} 家",
-                added_label: "已添加",
                 tier_five_hour: "5 小时",
                 tier_weekly: "每周",
                 tier_fable: "Fable",
@@ -794,7 +787,6 @@ impl TrayTexts {
                 reset_at_time: "{labelSp}额度 {when} 重置",
                 date_format: "%-m 月 %-d 日",
                 quota_used: false,
-                show_quota_pace: true,
             },
         }
     }
@@ -808,7 +800,6 @@ impl TrayTexts {
         };
         Self {
             quota_used: settings.quota_shows_used(),
-            show_quota_pace: settings.tray_shows_quota_pace(),
             ..Self::from_language(language)
         }
     }
@@ -1143,7 +1134,7 @@ fn plan_line(texts: &TrayTexts, data: &crate::provider::UsageData) -> Option<Quo
             } else {
                 f64::INFINITY
             };
-            let (value, text) = if texts.quota_used {
+            let (_value, text) = if texts.quota_used {
                 if let Some(used) = data.used.or_else(|| total.map(|total| total - remaining)) {
                     let value = amount(used, unit);
                     let text = fill(texts.key_used, &[("value", &value)]);
@@ -1665,6 +1656,8 @@ enum TrayProblem {
     AttachFailed { app: AppType, stack: bool },
     /// 托盘里的切换没成功。
     SwitchFailed { app: AppType, reason: String },
+    /// 切换成功了，但这个应用的桌面端没跟上（Grok Build Desktop）。
+    DesktopNotSynced { app: AppType, reason: String },
 }
 
 /// 对供应商列表排序：sort_index → created_at → name
@@ -1727,6 +1720,7 @@ struct TrayAccountLabels {
     agy: HashMap<String, String>,
     workbuddy: HashSet<String>,
     codebuddy: HashSet<String>,
+    stepcode: HashSet<String>,
 }
 
 impl TrayAccountLabels {
@@ -1739,6 +1733,7 @@ impl TrayAccountLabels {
             AppType::Copilot => self.copilot.labels.contains_key(id),
             AppType::WorkBuddy => self.workbuddy.contains(id),
             AppType::Codebuddy => self.codebuddy.contains(id),
+            AppType::StepCode => self.stepcode.contains(id),
             _ => false,
         }
     }
@@ -1757,6 +1752,7 @@ impl TrayAccountLabels {
             ),
             workbuddy: crate::services::workbuddy_account::account_ids_on_disk(data_dir),
             codebuddy: crate::services::codebuddy_account::account_ids_on_disk(data_dir),
+            stepcode: crate::services::stepcode_account::account_ids_on_disk(data_dir),
             agy: crate::services::agy_account::last_known_status()
                 .map(|status| {
                     status
@@ -1911,6 +1907,7 @@ fn provider_opens_app(app: &AppType, provider: &Provider) -> bool {
         AppType::Codebuddy => crate::codebuddy_config::is_official_provider(provider),
         // Qoder 官方账号卡：换号要经授权中心，点了跳到应用页
         AppType::Qoder => crate::services::provider::qoder::is_official(provider),
+        AppType::StepCode => crate::stepcode_config::is_official_provider(provider),
         _ => false,
     }
 }
@@ -1952,6 +1949,8 @@ fn added_provider_ids(
         AppType::Omp => {
             crate::omp_config::get_providers().map(|providers| providers.keys().cloned().collect())
         }
+        AppType::StepCode => crate::stepcode_config::get_providers()
+            .map(|providers| providers.keys().cloned().collect()),
         AppType::ZCode => crate::zcode_config::get_providers()
             .map(|providers| providers.keys().cloned().collect()),
         // 两个版本共用卡片，按当前版本的 settings.json 现算
@@ -2141,6 +2140,8 @@ static ATTACH_FAILURES: Mutex<Vec<(AppType, bool)>> = Mutex::new(Vec::new());
 struct SwitchFailure {
     app: AppType,
     reason: String,
+    /// 应用本身切过去了，只是桌面端没跟上
+    desktop_only: bool,
 }
 
 static SWITCH_FAILURES: Mutex<Vec<SwitchFailure>> = Mutex::new(Vec::new());
@@ -2186,11 +2187,16 @@ pub fn tray_app_page_seen(app: tauri::AppHandle, app_type: String) {
 }
 
 fn record_switch_failure(app: &AppType, reason: String) {
+    push_switch_failure(app, reason, false);
+}
+
+fn push_switch_failure(app: &AppType, reason: String, desktop_only: bool) {
     let mut failures = SWITCH_FAILURES.lock_recover();
     failures.retain(|failure| failure.app != *app);
     failures.push(SwitchFailure {
         app: app.clone(),
         reason,
+        desktop_only,
     });
 }
 
@@ -2232,9 +2238,12 @@ fn collect_problems(
         let failures = SWITCH_FAILURES.lock_recover();
         for failure in failures.iter() {
             if visible.iter().any(|(app, _)| *app == failure.app) {
-                problems.push(TrayProblem::SwitchFailed {
-                    app: failure.app.clone(),
-                    reason: failure.reason.clone(),
+                let app = failure.app.clone();
+                let reason = failure.reason.clone();
+                problems.push(if failure.desktop_only {
+                    TrayProblem::DesktopNotSynced { app, reason }
+                } else {
+                    TrayProblem::SwitchFailed { app, reason }
                 });
             }
         }
@@ -2468,6 +2477,13 @@ fn problem_text(texts: &TrayTexts, problem: &TrayProblem) -> String {
                 ("reason", &truncate_chars(reason, MAX_REASON_CHARS)),
             ],
         ),
+        TrayProblem::DesktopNotSynced { app, reason } => fill(
+            texts.problem_desktop_not_synced,
+            &[
+                ("app", app.display_name()),
+                ("reason", &truncate_chars(reason, MAX_REASON_CHARS)),
+            ],
+        ),
     }
 }
 
@@ -2478,6 +2494,7 @@ fn problem_id(problem: &TrayProblem) -> String {
         TrayProblem::ServiceDown { .. } => "nav:settings:routing".to_string(),
         TrayProblem::AttachFailed { app, .. } => format!("nav:app:{}:attach", app.as_str()),
         TrayProblem::SwitchFailed { app, .. } => format!("nav:app:{}:failed", app.as_str()),
+        TrayProblem::DesktopNotSynced { app, .. } => format!("nav:app:{}:desktop", app.as_str()),
     }
 }
 
@@ -2672,6 +2689,11 @@ fn provider_rows(texts: &TrayTexts, snapshot: &AppSnapshot) -> Vec<TrayEntry> {
     }
 }
 
+/// 除了直连还有别的模式可选。没有路由模式的应用、或者路由功能关着时，写「直连」没有信息量。
+fn has_modes(app: &AppType) -> bool {
+    app.spec().route_mode && crate::scope::Feature::Routing.enabled()
+}
+
 fn app_children(
     texts: &TrayTexts,
     snapshot: &AppSnapshot,
@@ -2681,8 +2703,7 @@ fn app_children(
     let mut children = Vec::new();
 
     let header = match snapshot.mode {
-        // 没有路由模式的应用只有直连，写出来没有信息量
-        TrayMode::Direct if !snapshot.app.spec().route_mode => None,
+        TrayMode::Direct if !has_modes(&snapshot.app) => None,
         TrayMode::Direct => Some(texts.header_direct.to_string()),
         TrayMode::Route => Some(texts.header_route.to_string()),
         TrayMode::Failover => Some(texts.header_failover.to_string()),
@@ -3576,9 +3597,29 @@ pub fn handle_provider_tray_event(app: &tauri::AppHandle, event_id: &str) -> boo
     let provider_id = provider_id.to_string();
     tauri::async_runtime::spawn_blocking(move || {
         match handle_provider_click(&app_handle, &app_type, &provider_id) {
-            Ok(ClickOutcome::Switched { mode, name }) => {
+            Ok(ClickOutcome::Switched {
+                mode,
+                name,
+                desktop,
+            }) => {
                 clear_app_problems(&app_type);
-                if let Some(feedback) = switch_feedback(&app_type, mode, name) {
+                let restart_desktop = desktop.as_ref().is_some_and(|n| n.restart_only());
+                if let Some(reason) = desktop
+                    .filter(|notice| !notice.restart_only())
+                    .and_then(|notice| notice.detail)
+                {
+                    push_switch_failure(&app_type, reason, true);
+                }
+                // 路由模式下切换不用重启 CLI，但桌面端照样要重启才生效
+                let feedback = if restart_desktop {
+                    Some(TrayFeedback::Switched {
+                        app: app_type.clone(),
+                        name,
+                    })
+                } else {
+                    switch_feedback(&app_type, mode, name)
+                };
+                if let Some(feedback) = feedback {
                     record_feedback(&app_handle, feedback);
                 }
                 emit_switched(&app_handle, &app_type, &provider_id);
@@ -3609,7 +3650,12 @@ pub fn handle_provider_tray_event(app: &tauri::AppHandle, event_id: &str) -> boo
 
 enum ClickOutcome {
     /// 切过去了；`mode` 是点击时的模式，决定要不要出反馈行。
-    Switched { mode: TrayMode, name: String },
+    Switched {
+        mode: TrayMode,
+        name: String,
+        /// Grok Build Desktop 没跟上、或要重启
+        desktop: Option<crate::services::grokbuild_desktop_account::DesktopSyncNotice>,
+    },
     /// 已经在用 / 已添加 / 故障转移开着（只读）：什么都不做。
     Unchanged,
     /// 直连下点了需要路由的那家：不直接切。
@@ -3653,16 +3699,26 @@ fn handle_provider_click(
     if mode == TrayMode::Direct && provider_needs_routing(app_type, &provider) {
         return Ok(ClickOutcome::NeedsRoute);
     }
+    let mut desktop = None;
     if *app_type == AppType::Agy {
         // 绑了号的官方卡先把 agy 的登录切过去（同主界面切换）
         let accounts = app.state::<crate::commands::AgyAccountState>();
         crate::services::provider::agy_direct::switch_with_login(state, &accounts.0, provider_id)?;
     } else {
+        // 路由模式下的官方卡不动桌面端（同主界面切换）
+        let sync_desktop = *app_type == AppType::GrokBuild
+            && !(crate::mode::current::is_proxy(app_type) && provider.has_official_category());
         crate::services::ProviderService::switch(state, app_type.clone(), provider_id)?;
+        if sync_desktop {
+            desktop = crate::commands::sync_grok_desktop(app, |accounts| {
+                crate::services::grokbuild_desktop_account::sync_after_switch(&provider, accounts)
+            });
+        }
     }
     Ok(ClickOutcome::Switched {
         mode,
         name: provider.name,
+        desktop,
     })
 }
 
@@ -3694,6 +3750,7 @@ fn add_provider_from_tray(
     Ok(ClickOutcome::Switched {
         mode: TrayMode::Additive,
         name: provider.name.clone(),
+        desktop: None,
     })
 }
 
@@ -3709,9 +3766,6 @@ fn emit_switched(app: &tauri::AppHandle, app_type: &AppType, provider_id: &str) 
         "autoFailoverEnabled": auto_failover,
         "providerId": provider_id
     });
-    if let Err(e) = app.emit("proxy-flags-changed", event_data.clone()) {
-        log::error!("发射 proxy-flags-changed 事件失败: {e}");
-    }
     if let Err(e) = app.emit("provider-switched", event_data) {
         log::error!("发射 provider-switched 事件失败: {e}");
     }

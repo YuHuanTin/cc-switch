@@ -10,12 +10,13 @@ import {
   it,
   vi,
 } from "vitest";
-import {
+import SubscriptionQuotaFooter, {
   quotaFailureReason,
   SubscriptionQuotaView,
 } from "@/components/SubscriptionQuotaFooter";
 import UsageFooter from "@/components/UsageFooter";
 import { QueryClientProvider } from "@tanstack/react-query";
+import { subscriptionKeys } from "@/lib/query/subscription";
 import { usageKeys } from "@/lib/query/usage";
 import { createTestQueryClient } from "../utils/testQueryClient";
 import {
@@ -110,11 +111,15 @@ describe("Claude Fable subscription quota", () => {
       .querySelectorAll("[data-quota-row]");
     expect(lines[0]).toHaveTextContent("5 小时剩余 88%");
     expect(lines[1]).toHaveTextContent("每周 75% · Fable 5%");
-    // 单档行拆成「档名 | 数值 | 后缀」，数值一列右对齐；合并行不拆，占满三列
+    // 单档行拆成「档名 | 数值 | 后缀」，数值一列右对齐；合并行不拆，连空着的徽标列一起占
     expect(lines[0].children[0]).toHaveTextContent("5 小时剩余");
     expect(lines[0].children[1]).toHaveTextContent("88%");
     expect(lines[0].children[1]).toHaveClass("justify-self-end");
-    expect(lines[1].children[0]).toHaveClass("col-span-3");
+    expect(lines[1].children[0]).toHaveClass("col-span-4");
+    // 合并行更宽时，多出来的宽度只加在徽标后面（1fr 列），不把第一行的档名和数值撑开
+    expect(lines[0].parentElement?.className).toContain(
+      "grid-cols-[minmax(0,max-content)_auto_auto_1fr_auto]",
+    );
     // 只有数值上色，档名跟着外层灰字
     expect(screen.getByText("75%")).toHaveClass("text-green-600");
     expect(screen.getByText("5%")).toHaveClass("text-orange-500");
@@ -517,6 +522,47 @@ describe("credential failures", () => {
       screen.getByText("请在授权中心重新登录这个账号"),
     ).toBeInTheDocument();
     expect(screen.queryByText(/codex_oauth/)).not.toBeInTheDocument();
+  });
+
+  const renderFollowCard = (
+    appId: "codex" | "claude",
+    credentialStatus: SubscriptionQuota["credentialStatus"],
+  ) => {
+    const client = createTestQueryClient();
+    client.setQueryData<SubscriptionQuota>(subscriptionKeys.quota(appId), {
+      tool: appId,
+      credentialStatus,
+      credentialMessage: null,
+      success: false,
+      tiers: [],
+      extraUsage: null,
+      error: null,
+      queriedAt: now,
+    });
+    render(
+      <I18nextProvider i18n={i18n}>
+        <QueryClientProvider client={client}>
+          <SubscriptionQuotaFooter appId={appId} inline isCurrent />
+        </QueryClientProvider>
+      </I18nextProvider>,
+    );
+  };
+
+  it("says which login expired and how to renew it on a card following Codex's login", () => {
+    renderFollowCard("codex", "expired");
+    expect(screen.getByText("Codex 登录已过期")).toBeInTheDocument();
+    expect(screen.queryByText("登录已过期")).not.toBeInTheDocument();
+    expect(screen.getByRole("button").title).toContain(
+      zh.quota.reason.codexLoginExpiredDetail,
+    );
+  });
+
+  it("keeps the generic reason for other apps and other failures", () => {
+    renderFollowCard("claude", "expired");
+    expect(screen.getByText("登录已过期")).toBeInTheDocument();
+    renderFollowCard("codex", "refresh_pending");
+    expect(screen.getByText("令牌待刷新")).toBeInTheDocument();
+    expect(screen.queryByText("Codex 登录已过期")).not.toBeInTheDocument();
   });
 });
 

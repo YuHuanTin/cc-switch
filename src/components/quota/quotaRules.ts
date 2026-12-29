@@ -437,7 +437,8 @@ export function tierLine(
     display,
     ...(paceDisabled ? { paceDisabled: true } : {}),
     tone: toneForLeft(left),
-    emphasis: left <= 0 ? undefined : `${shown}%`,
+    // 百分比的写法随语言变（德语「88 %」、土耳其语「%88」），要和下面几句里的一字不差才找得到
+    emphasis: left <= 0 ? undefined : t("quota.percent", { value: shown }),
     text:
       left <= 0
         ? t("quota.tierUsedUp", params)
@@ -842,8 +843,12 @@ export function expiredLine(
 /** 查询失败那一行的 key：额度列靠它判断这次重查有没有成功 */
 export const FAILED_LINE_KEY = "failed";
 
-/** 查询失败：第一行红字，第二行灰字写原因 */
-export function failedLines(t: TFunction, reason?: string | null): QuotaLine[] {
+/** 查询失败：第一行红字，第二行灰字写原因；`detail` 是悬停时代替原因显示的完整说明 */
+export function failedLines(
+  t: TFunction,
+  reason?: string | null,
+  detail?: string,
+): QuotaLine[] {
   const lines: QuotaLine[] = [
     {
       key: FAILED_LINE_KEY,
@@ -853,7 +858,8 @@ export function failedLines(t: TFunction, reason?: string | null): QuotaLine[] {
     },
   ];
   const text = reason?.trim();
-  if (text) lines.push({ key: "reason", left: -2, tone: "muted", text });
+  if (text)
+    lines.push({ key: "reason", left: -2, tone: "muted", text, detail });
   return lines;
 }
 
